@@ -412,3 +412,68 @@ Task: T026 history/draft UI tests in frontend/src/features/assessment/Assessment
 **Validation record (2026-11-27)**: Focused Home/dialog/Habilidades tests passed (3 files, 36 tests); full frontend suite passed (15 files, 90 tests). Build passed with the existing Vite advisory for the 501.45 kB JS chunk. Lint exited successfully with the existing `SessionContext.tsx:45` Fast Refresh warning. `git diff --check` passed. `http://localhost:5173/` returned 200; Home and shared-step Vite modules and both CSS modules returned 200 with `no-cache` and the reorganized Home/step markers. No service restart was performed. The user confirmed visual and functional review of the four Home states on 2026-11-27; T102 is complete.
 
 **Execution order**: T098 records the superseding decisions; T099 implements the composition; T100 covers state/behavior; T101 validates technically; T102 records visual acceptance separately from automated checks.
+
+## Phase 23: Habilidades competency-area cards and Home action alignment (approved 2026-11-28)
+
+**Goal**: Add four interactive, catalog-grounded competency-area tiles below the existing Habilidades access panel, remove its redundant history link, and equalize the two Home historical actions.
+
+**Independent Test**: The four areas and correct unmodified logos appear with every assessment state; front/back copy comes from real catalog competency examples; cards flip independently by pointer or keyboard with fixed equal dimensions and reduced-motion support. Resume/start/discard/intro/history-query behavior remains intact, while Habilidades no longer exposes history. Home result actions show the approved short labels in equal-sized aligned controls.
+
+- [X] T103 Record the approved Habilidades/Home changes in FR-053, FR-072/073, SC-046 and this plan, explicitly superseding only the previous requirement to expose history from Habilidades.
+- [X] T104 Implement the data-driven `CompetencyAreas` container and flip cards using the approved SVG assets, existing `Card`, local 31-competency Q2 catalog examples, keyboard semantics and reduced-motion styles; render it below the unchanged Habilidades access panel.
+- [X] T105 Remove only the Habilidades history link and update focused tests for all four areas/logos/content, interaction independence and access-panel states; preserve create/resume/discard tests.
+- [X] T106 Align the two Home result actions with equal dimensions, centered copy, the «Ver historial» label, and update Home assertions.
+- [X] T107 Run focused affected tests, full frontend suite, build, lint and `git diff --check`; inspect Vite module/style and logo responses. Record outcomes here; keep manual logo, flip, narrow-mobile and desktop visual approval open.
+- [X] T108 Review the four area cards, both faces, sizing, independent touch/keyboard turns, reduced motion, narrow-mobile layout and Home action alignment in the running app. The user approved the Habilidades flip cards and the visual/functional stage on 2026-11-28.
+
+**Execution order**: T103 records the approved requirements; T104–T106 implement and test the two scoped views; T107 performs technical validation; T108 tracks visual acceptance.
+
+**Validation record (2026-11-28)**: Focused tests passed (4 files, 39 tests). The full frontend suite was run twice while parallel Explainability changes were active; neither run was fully green. First run: 21/22 files passed (107 passed, 2 failed) in `RolesSuggestedPage.test.tsx`, whose expected `/roles/:roleId` links differ from the concurrent `AssessmentResultsRanking.tsx` target `/formacion/roles/:roleId`. Second run: 21/22 files passed (108 passed, 1 failed) in concurrent `RoleFormationPage.test.tsx`, which expected «Estamos preparando tu diagnóstico» while the rendered state showed «Cargando diagnóstico…». Those modules are outside this task and were preserved. Build passed (Vite's existing >500 kB chunk advisory). Lint exited 0 with the existing `SessionContext.tsx:45` warning and two warnings in the concurrent `RoleFormationPage.tsx`. `git diff --check` passed. Vite returned HTTP 200 for `/`, updated SkillsIndexPage/CompetencyAreas/HomePage modules, CompetencyAreas CSS, and each supplied SVG logo. No Docker service was restarted. The user approved the Habilidades cards and the visual/functional work in this stage on 2026-11-28; T108 is complete.
+
+## Phase 24: Final Habilidades refinements and Roles redesign (approved 2026-11-28)
+
+**Goal**: Make competency-card faces legible without a white logo frame, tighten the Habilidades access panel, and present all six persisted role results with their approved identity, while preserving evaluation and history behavior.
+
+**Independent Test**: Habilidades cards retain their four current assets, copy, colors and independent 3D interaction; their faces fit without clipping and the SVGs sit directly on the colored surface. Roles show the stored ranking in order with all six emblems and real percentages/bars, the requested first/second/third/rest layouts and disclaimer. Links preserve the same role and attempt; latest results suppress exploration while a draft exists, while explicit historical results retain exploration.
+
+- [X] T109 Reconcile FR-074–077, SC-047 and the plan addendum, explicitly recording that V1 mock role descriptions are not authoritative V2 data; do not edit shared progress.
+- [X] T110 Refine Habilidades card sizing/surface and access-panel spacing without changing its content, assets or behavior; update focused presentation assertions.
+- [X] T111 Redesign `AssessmentResultsRanking` and its styles to reuse the existing role visual map and display all persisted results in the approved layouts; update result-page/history tests for all roles, order, percentages, bars, routes and draft restrictions.
+- [X] T112 Run targeted affected tests, the full frontend suite, build, lint, `git diff --check` and read-only Vite/module/logo checks. Record exact outcomes; do not restart shared Docker services without need.
+- [X] T113 Review Habilidades and Roles at mobile and desktop sizes, including narrow-card copy, area/role symbols, bar contrast, two-column balance, no horizontal overflow and historical/current draft actions. The user approved the Habilidades and Roles/Results visual redesign on 2026-11-28.
+
+**Execution order**: T109 records requirements/design; T110 and T111 implement/test the scoped screens; T112 validates automatically and checks the current Vite server; T113 tracks manual visual acceptance.
+
+**Validation record (2026-11-28)**: Focused tests passed (5 files, 32 tests); complete frontend suite passed (22 files, 109 tests). Build passed; Vite reported the existing large-chunk advisory (517.78 kB JS). Lint exited 0 with the existing `SessionContext.tsx:45` warning. `git diff --check` passed (Git emitted line-ending normalization warnings on several changed worktree files). Vite initially returned HTTP 200 but the no-query ranking module contained the previous collapsed implementation. The frontend container was verified `running/healthy`, with `/app` bind-mounted to this checkout; local and container SHA-256 hashes matched. Restarting only frontend cleared the stale transformed module; fresh-query and subsequent no-query requests both showed the new ranking markers and no «Ver otros roles» disclosure. Habilidades TSX/CSS and Roles CSS returned 200 with the new markers, and all six original role SVGs returned 200 as `image/svg+xml`. No backend or PostgreSQL service was restarted. The user subsequently approved the Habilidades and Roles/Results visual redesign on 2026-11-28; T113 is complete.
+
+## Phase 25: Simplified visual symbols for Habilidades and role results (approved 2026-11-28)
+
+**Goal**: Distinguish area/role exploration from detailed professional emblems by using simple line symbols in Habilidades and the shared role ranking, while retaining original SVG emblems for detail consumers.
+
+**Independent Test**: Habilidades renders four centered area icons with consistent line style and current area color, without changing the back faces or flip behavior. The shared ranking renders all six role-specific line symbols at featured/secondary/compact sizes, uses current role colors, and retains persisted values, ordering, exploration links, and draft/history gating. Original SVG assets and Formation consumers remain unchanged.
+
+- [X] T114 Reconcile FR-072/074/076 and SC-047/048 with the approved role-emblem separation; explicitly retain unchanged original SVG files and scope outside Formation/Explainability.
+- [X] T115 Replace only the Habilidades front-face emblems with inline area line icons; preserve the complete reverse faces, dimensions and turn behavior. Reuse/adapt the concurrent `CompetencyAreas.test.tsx` icon assertions.
+- [X] T116 Replace role-emblem images in shared `AssessmentResultsRanking` with six inline role symbols sized by ranking tier; keep `getRoleVisual` as the existing color source and preserve all result/action behavior. Reuse/adapt the concurrent `AssessmentResultsRanking.test.tsx` assertions.
+- [X] T117 Run targeted Habilidades/ranking/result-history tests, full frontend suite, build, lint, `git diff --check`, and verify Vite modules/styles from the running frontend. Preserve all concurrent files and do not restart backend/PostgreSQL.
+- [X] T118 Review icons and roles at mobile/desktop sizes, checking line consistency, scale, area/role colors, front/back behavior, ranking layout and no emblems on exploration screens. User visually approved the Habilidades area icons and role-ranking symbols on 2026-11-28.
+
+**Execution order**: T114 documents the approved separation; T115/T116 implement the two visual surfaces and cover their behavior; T117 validates technically; T118 records the user's visual acceptance.
+
+- **Validation record (2026-11-28)**: Focused tests passed (4 files, 17 tests); full frontend suite passed (22 files, 110 tests). Build passed with the existing >500 kB JS chunk warning (519.93 kB). Lint exited 0 with the existing `SessionContext.tsx:45` warning. `git diff --check` passed. The original area/role SVGs were not modified. Vite had a stale transform for both TSX modules despite the bind mount hashes matching the local files; only the frontend container was restarted. Afterwards `/`, both modules, both direct CSS modules and all six original SVGs returned HTTP 200; module checks found the inline area/role symbols, no role emblem image usage, and the current symbol CSS. The frontend remained available. No backend, database, Formation, Explainability or Learning code was changed. The user approved the Habilidades icons and ranking symbols visually on 2026-11-28; see T118.
+
+## Phase 26: Fine visual balance for Habilidades and Home (approved 2026-11-28)
+
+**Goal**: Slightly compact the Habilidades area tiles, strengthen only the full Home path cards, and align the circular Play action/triangle without changing behavior.
+
+**Independent Test**: Habilidades front and back still flip independently and all content remains visible as tiles can grow beyond their smaller minimum. Home step icons are slightly larger in both variants; full steps also have modestly larger type/padding and a ~5–10% taller minimum, while compact states remain shorter and description-free. The Play circle and label share the content centerline; its unchanged-size triangle is optically centered by its viewBox.
+
+- [X] T119 Add FR-079/SC-049 and plan notes for these approved visual-only adjustments; do not edit shared progress files.
+- [X] T120 Reduce Habilidades card/icon minimum sizing while retaining intrinsic content growth and confirm existing focused area coverage still passes.
+- [X] T121 Refine full Home step-card typography/spacing/min-height without changing compact variant, and align Play/triangle geometry; update Home presentation assertions.
+- [X] T122 Run focused Home/Habilidades tests, full frontend suite, build, lint, `git diff --check`, and verify Vite's current modules/styles after changes. Preserve concurrent files.
+- [X] T123 Inspect Home and Habilidades at mobile and desktop widths for text clipping, card height/flip, icon scale and Play centerline. User visually approved the Habilidades card proportions, full Home step-card hierarchy/typography and Play alignment on 2026-11-28.
+
+**Execution order**: T119 updates approved requirements; T120/T121 implement the CSS/SVG-level refinements and tests; T122 validates technically; T123 records visual review and user approval separately.
+
+**Validation record (2026-11-28)**: Focused Home/Habilidades tests passed (2 files, 18 tests); full frontend suite passed (22 files, 110 tests). Build passed with the existing 519.93 kB JavaScript chunk advisory. Lint exited 0 with the existing `SessionContext.tsx:45` warning. `git diff --check` passed; Git emitted only worktree CRLF normalization warnings for changed files. Vite initially returned 200 with stale Home/Habilidades transforms; a cache-busting request also returned stale code, so only the frontend container was restarted with authorization. `/` and the updated Home module, CompetencyAreas CSS and NextRoleSteps CSS returned 200; content checks confirmed the new 10.375 rem Habilidades minimum, smaller icon, 9 rem Home-card minimum, larger step icon and centered triangle viewBox with no `ml-1`. The host browser automation service was unavailable and could not identify Chrome's current URL, so the agent's mobile/desktop visual observations were not completed. The user subsequently confirmed visual approval of the listed Habilidades proportions, full Home step-card hierarchy/typography and Play alignment on 2026-11-28; T123 is complete.

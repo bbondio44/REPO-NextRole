@@ -112,6 +112,9 @@ describe('HomePage', () => {
     expect(screen.getByTestId('home-journey-mascot').querySelector('img')).toHaveClass('h-24', 'w-24')
     const play = screen.getByRole('button', { name: 'Comenzar autoevaluación' })
     expect(play.querySelector('.home-play-button')).toBeInTheDocument()
+    expect(play.querySelector('.home-play-button svg')).toHaveAttribute('viewBox', '2 0 24 24')
+    expect(play.querySelector('.home-play-button svg')).not.toHaveClass('ml-1')
+    expect(play).toHaveClass('home-start-button')
     expectDomOrder(
       screen.getByRole('heading', { name: /Hola, Luz/ }),
       journey,
@@ -211,7 +214,14 @@ describe('HomePage', () => {
     expect(screen.getByText('82.0%')).toBeInTheDocument()
     expect(screen.getByText(/22 de nov de 2026/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver resultados' })).toHaveAttribute('href', '/roles?attemptId=completed-1')
-    expect(screen.getByRole('link', { name: 'Ver historial de evaluaciones' })).toHaveAttribute('href', '/habilidades/historial')
+    const historyLink = screen.getByRole('link', { name: 'Ver historial' })
+    expect(historyLink).toHaveAttribute('href', '/habilidades/historial')
+    const resultActions = screen.getByRole('link', { name: 'Ver resultados' }).parentElement
+    expect(resultActions).toHaveClass('grid-cols-2', 'items-stretch')
+    const actionButtons = resultActions?.querySelectorAll('button')
+    expect(actionButtons).toHaveLength(2)
+    expect(actionButtons?.[0]).toHaveClass('h-full', 'min-h-12', 'whitespace-nowrap')
+    expect(actionButtons?.[1]).toHaveClass('h-full', 'min-h-12', 'whitespace-nowrap')
     expect(screen.getByRole('heading', { name: 'Tu última evaluación' }).closest('.home-secondary-card')).toBeInTheDocument()
     expect(screen.getByText('82.0%').closest('.home-info-panel')).toBeInTheDocument()
     const play = screen.getByRole('button', { name: 'Comenzar nueva autoevaluación' })

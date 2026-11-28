@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,25 +47,39 @@ function renderPage(path = '/roles?attemptId=attempt-77') {
 describe('RolesSuggestedPage V2', () => {
   afterEach(() => cleanup())
 
-  it('features rank one, shows ranks two and three as alternatives, and keeps ranks four to six expandable', async () => {
+  it('shows all six roles in persisted rank order with simple symbols, colors and real percentages', async () => {
     vi.mocked(getAssessmentAttempt).mockResolvedValue(completedAttempt)
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Backend', level: 2 })).toBeInTheDocument()
-    expect(screen.queryByText('Mayor coincidencia')).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '¿Cuál podría ser tu próximo rol?' })).toBeInTheDocument()
+    expect(screen.getByText('Explorá los roles IT que mejor se ajustan a tus habilidades actuales')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Backend', level: 2 })).toBeInTheDocument()
+    expect(screen.getByText('Tu mejor coincidencia')).toBeInTheDocument()
     expect(screen.getByText('95.0%')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Frontend', level: 3 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Full Stack', level: 3 })).toBeInTheDocument()
     const secondaryGrid = screen.getByRole('heading', { name: 'Frontend', level: 3 }).parentElement?.parentElement
-    expect(secondaryGrid).toHaveClass('grid-cols-1', 'min-[360px]:grid-cols-2')
-    expect(screen.getByText('Ver otros roles').closest('details')).not.toHaveAttribute('open')
-    fireEvent.click(screen.getByText('Ver otros roles'))
+    expect(secondaryGrid).toHaveClass('grid-cols-2')
+    expect(screen.getByRole('heading', { name: 'Seguí explorando' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'QA', level: 3 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Data Analyst', level: 3 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Cloud', level: 3 })).toBeInTheDocument()
+    expect(screen.queryByText('Ver otros roles')).not.toBeInTheDocument()
+    expect(document.querySelector('details')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('progressbar')).toHaveLength(6)
+    expect(screen.getAllByRole('progressbar').map((bar) => bar.getAttribute('aria-valuenow'))).toEqual(['95', '70', '60', '55', '45', '30'])
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Frontend', 'Full Stack', 'QA', 'Data Analyst', 'Cloud',
+    ])
+    for (const roleId of ['backend-dev-jr', 'frontend-dev-jr', 'fullstack-dev-jr', 'qa-jr', 'data-analyst-jr', 'cloud-jr']) {
+      expect(screen.getByTestId(`role-symbol-${roleId}`)).toBeInTheDocument()
+    }
+    expect(document.querySelectorAll('.role-ranking img')).toHaveLength(0)
+    expect(screen.getByTestId('role-symbol-backend-dev-jr').closest('.role-ranking__featured'))
+      .toHaveStyle({ '--role-surface': '#E8F4FC', '--role-accent': '#0065BE' })
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/formacion/roles/'))).toHaveLength(6)
     expect(screen.getByText('Puesto 1')).toBeInTheDocument()
-    expect(screen.getByText(/no son una certificación/)).toBeInTheDocument()
+    expect(screen.getByText('Los resultados reflejan tu preparación técnica actual y no constituyen una certificación.')).toBeInTheDocument()
   })
 
   it('chooses the highlighted role from the persisted rank instead of a fixed role ID', async () => {
@@ -107,7 +121,7 @@ describe('RolesSuggestedPage V2', () => {
     vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue({ ...completedAttempt, attemptId: 'draft-1', status: 'DRAFT', results: undefined })
     const { queryClient } = renderPage('/roles')
 
-    expect(await screen.findByRole('heading', { name: 'Resultados de tu última evaluación' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '¿Cuál podría ser tu próximo rol?' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Backend', level: 2 })).toBeInTheDocument()
     expect(screen.getByText('Estos resultados corresponden a tu última evaluación completada.')).toBeInTheDocument()
     expect(screen.getByText('95.0%')).toBeInTheDocument()

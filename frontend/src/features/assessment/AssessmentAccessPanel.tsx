@@ -56,7 +56,7 @@ export function AssessmentAccessPanel({ showDraftDiscardAction = false }: Assess
   if (current.isError || history.isError) return <p role="alert">No pudimos consultar el estado de tu autoevaluación.</p>
 
   return (
-    <Card className="mt-4 space-y-3">
+    <Card className="mt-3 space-y-2.5 border-primary-100 bg-surface-tint p-3.5 sm:mt-4 sm:space-y-3 sm:p-4">
       {hasDraft ? (
         <>
           <div>
@@ -66,7 +66,7 @@ export function AssessmentAccessPanel({ showDraftDiscardAction = false }: Assess
           <AssessmentJourney progress={journeyProgress} completed={false} />
         </>
       ) : (
-        <div className="flex flex-col items-center gap-3 py-3 text-center">
+        <div className="flex flex-col items-center gap-2.5 py-2 text-center sm:gap-3 sm:py-2.5">
           <Mascot className="h-24 w-24" pose="wave" />
           <h2 className="text-lg font-extrabold text-[#12304A]">
             {latestCompleted ? 'Seguí evolucionando' : 'Descubrí tus habilidades'}
@@ -100,11 +100,6 @@ export function AssessmentAccessPanel({ showDraftDiscardAction = false }: Assess
         <Button fullWidth disabled={starting} onClick={openIntro}>
           {starting ? 'Preparando evaluación…' : latestCompleted ? 'Comenzar nueva evaluación' : 'Comenzar evaluación'}
         </Button>
-      )}
-      {latestCompleted && (
-        <Link to="/habilidades/historial" className="block text-center text-sm font-semibold text-primary-700">
-          Ver historial de evaluaciones
-        </Link>
       )}
       <AssessmentIntroDialog
         key={introRun}

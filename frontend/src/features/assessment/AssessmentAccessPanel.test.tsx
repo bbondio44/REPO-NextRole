@@ -87,13 +87,13 @@ describe('AssessmentAccessPanel', () => {
     expect(getAssessmentHistory).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the recurring static mascot and history link without a journey after completion', async () => {
+  it('shows the recurring static mascot without a journey or history link after completion', async () => {
     vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue(null)
     vi.mocked(getAssessmentHistory).mockResolvedValue([completed])
     renderPanel()
 
     expect(await screen.findByRole('heading', { name: 'Seguí evolucionando' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver historial de evaluaciones' })).toHaveAttribute('href', '/habilidades/historial')
+    expect(screen.queryByRole('link', { name: /historial/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
@@ -117,12 +117,13 @@ describe('AssessmentAccessPanel', () => {
     expect(screen.getByTestId('assessment-journey-mascot')).toHaveAttribute('data-pose', 'idle')
   })
 
-  it('keeps completed evaluations accessible through history while a separate draft is in progress', async () => {
+  it('does not show the redundant history link while a draft is in progress', async () => {
     vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue(draft)
     vi.mocked(getAssessmentHistory).mockResolvedValue([completed])
     renderPanel()
 
-    expect(await screen.findByRole('link', { name: 'Ver historial de evaluaciones' })).toHaveAttribute('href', '/habilidades/historial')
+    expect(await screen.findByRole('link', { name: 'Continuar evaluación' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /historial/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Ver mis resultados/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Continuar evaluación' })).toBeInTheDocument()
     expect(createAssessmentAttempt).not.toHaveBeenCalled()
@@ -248,7 +249,7 @@ describe('AssessmentAccessPanel', () => {
 
     expect(createAssessmentAttempt).not.toHaveBeenCalled()
     expect(await screen.findByRole('button', { name: 'Comenzar nueva evaluación' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver historial de evaluaciones' })).toHaveAttribute('href', '/habilidades/historial')
+    expect(screen.queryByRole('link', { name: /historial/i })).not.toBeInTheDocument()
   })
 
   it('creates a new empty reevaluation only after explicit action', async () => {

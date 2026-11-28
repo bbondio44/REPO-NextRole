@@ -145,12 +145,12 @@ export function HomePage() {
           ) : (
             <p className="text-sm text-neutral-600">No hay resultados disponibles para esta evaluación.</p>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Link to={`/roles?attemptId=${encodeURIComponent(latestCompleted.attemptId)}`} className="block">
-              <Button fullWidth>Ver resultados</Button>
+          <div className="grid grid-cols-2 items-stretch gap-2">
+            <Link to={`/roles?attemptId=${encodeURIComponent(latestCompleted.attemptId)}`} className="flex min-w-0">
+              <Button fullWidth className="h-full min-h-12 whitespace-nowrap px-2 text-xs leading-tight sm:text-sm">Ver resultados</Button>
             </Link>
-            <Link to="/habilidades/historial" className="block">
-              <Button variant="secondary" fullWidth>Ver historial de evaluaciones</Button>
+            <Link to="/habilidades/historial" className="flex min-w-0">
+              <Button variant="secondary" fullWidth className="h-full min-h-12 whitespace-nowrap px-2 text-xs leading-tight sm:text-sm">Ver historial</Button>
             </Link>
           </div>
         </Card>
@@ -164,7 +164,7 @@ export function HomePage() {
             onClick={openIntro}
           >
             <span className="home-play-button" aria-hidden="true">
-              <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor">
+              <svg viewBox="2 0 24 24" className="h-6 w-6" fill="currentColor">
                 <path d="M7.5 4.9a1.2 1.2 0 0 1 1.8-1.04l11 6.36a2.05 2.05 0 0 1 0 3.56l-11 6.36a1.2 1.2 0 0 1-1.8-1.04V4.9Z" />
               </svg>
             </span>

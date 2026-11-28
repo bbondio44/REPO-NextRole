@@ -41,9 +41,9 @@ export function RolesSuggestedPage() {
     }
     const hasDraft = currentQuery.data?.status === 'DRAFT'
     return (
-      <AppShell title="Roles" subtitle="Roles IT sugeridos">
-        <h1 className="text-lg font-extrabold text-neutral-950">Resultados de tu última evaluación</h1>
-        <p className="mt-1 text-sm text-neutral-600">Porcentajes persistidos de preparación técnica. No son una certificación.</p>
+      <AppShell title="Roles">
+        <h1 className="text-xl font-extrabold leading-tight text-[#12304A] sm:text-2xl">¿Cuál podría ser tu próximo rol?</h1>
+        <p className="mt-1 text-sm leading-relaxed text-neutral-600">Explorá los roles IT que mejor se ajustan a tus habilidades actuales</p>
         {hasDraft && <p className="mt-2 text-sm text-neutral-600">Estos resultados corresponden a tu última evaluación completada.</p>}
         <div className="mt-4"><AssessmentResultsRanking attemptId={latest.attemptId} results={latest.results} showExploreActions={!hasDraft} /></div>
       </AppShell>
@@ -55,14 +55,12 @@ export function RolesSuggestedPage() {
   }
 
   return (
-    <AppShell title="Roles" subtitle="Preparación técnica declarada" showBack>
-      <h1 className="text-lg font-extrabold text-neutral-950">Resultados para los seis roles IT</h1>
-      <p className="mt-1 text-sm text-neutral-600">
-        Porcentajes calculados a partir de tu autoevaluación. Orientan tu preparación técnica y no son una certificación.
-      </p>
-      <p className="mt-2 text-xs text-neutral-400">Evaluación del {new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' }).format(new Date(attempt.completedAt ?? attempt.createdAt))} · Cuestionario {attempt.questionnaireVersion} · Matriz {attempt.matrixVersion}</p>
+    <AppShell title="Roles" showBack>
+      <h1 className="text-xl font-extrabold leading-tight text-[#12304A] sm:text-2xl">¿Cuál podría ser tu próximo rol?</h1>
+      <p className="mt-1 text-sm leading-relaxed text-neutral-600">Explorá los roles IT que mejor se ajustan a tus habilidades actuales</p>
+      <p className="mb-4 mt-2 text-xs text-neutral-500">Evaluación del {new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' }).format(new Date(attempt.completedAt ?? attempt.createdAt))} · Cuestionario {attempt.questionnaireVersion} · Matriz {attempt.matrixVersion}</p>
 
-      <div className="mt-4">
+      <div>
         <AssessmentResultsRanking attemptId={attempt.attemptId} results={attempt.results} />
       </div>
 

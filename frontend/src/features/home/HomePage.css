@@ -11,11 +11,13 @@
 
 .home-start-action {
   display: flex;
+  width: 100%;
   align-items: center;
   flex-direction: column;
   gap: 0.55rem;
   padding-top: 1.25rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+  text-align: center;
 }
 
 .home-start-button {
@@ -23,6 +25,8 @@
   align-items: center;
   flex-direction: column;
   gap: 0.55rem;
+  margin-inline: auto;
+  text-align: center;
   border: 0;
   border-radius: 0.5rem;
   background: transparent;

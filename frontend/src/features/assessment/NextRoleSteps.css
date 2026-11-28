@@ -11,10 +11,10 @@
 
 .home-step-card {
   min-width: 0;
-  min-height: 8.5rem;
+  min-height: 9rem;
   border: 1px solid color-mix(in srgb, var(--step-accent) 24%, white);
   border-radius: 1rem;
-  padding: 0.7rem;
+  padding: 0.75rem;
   color: var(--color-primary-700);
   background: var(--step-surface);
 }
@@ -31,8 +31,8 @@
 .home-step-icon,
 .assessment-intro-step__icon {
   display: flex;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -40,6 +40,11 @@
   color: var(--step-accent);
   background: white;
   box-shadow: 0 1px 2px rgb(15 34 52 / 8%);
+}
+
+.home-step-icon svg {
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 .home-step-number,
@@ -52,18 +57,20 @@
 }
 
 .home-step-card h3 {
-  margin-top: 0.625rem;
+  margin-top: 0.6875rem;
   color: #12304a;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .home-step-card p {
   margin-top: 0.25rem;
   color: rgb(51 65 85 / 88%);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .home-step-card--compact {
@@ -125,8 +132,11 @@
 }
 
 @media (max-width: 360px) {
-  .home-step-card { padding: 0.6rem; }
-  .home-step-icon { width: 2.25rem; height: 2.25rem; }
-  .home-step-card h3 { font-size: 0.75rem; }
+  .home-step-card { padding: 0.65rem; }
+  .home-step-icon { width: 2.5rem; height: 2.5rem; }
+  .home-step-icon svg { width: 1.5rem; height: 1.5rem; }
+  .home-step-card:not(.home-step-card--compact) h3 { font-size: 0.8125rem; }
+  .home-step-card--compact h3 { font-size: 0.75rem; }
+  .home-step-card p { font-size: 0.6875rem; }
   .home-journey-header h2 { font-size: 0.9375rem; }
 }
