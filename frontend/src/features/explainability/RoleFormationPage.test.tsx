@@ -2,16 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RoleFormationPage } from '@/features/explainability/RoleFormationPage'
-import { generateDiagnosis, getAssessmentAttempt, getDiagnosis, getRoleCatalogEntry, retryDiagnosis } from '@/services/api'
-import type { AssessmentAttempt } from '@/types/domain'
+import { generateDiagnosis, getAssessmentAttempt, getDiagnosis, getLearningPlan, getRoleCatalogEntry, retryDiagnosis } from '@/services/api'
+import type { AssessmentAttempt, LearningPlan } from '@/types/domain'
 
 vi.mock('@/services/api', () => ({
   generateDiagnosis: vi.fn(),
   getAssessmentAttempt: vi.fn(),
   getDiagnosis: vi.fn(),
+  getLearningPlan: vi.fn(),
   getRoleCatalogEntry: vi.fn(),
   retryDiagnosis: vi.fn(),
 }))
@@ -37,6 +38,12 @@ const success = {
   generatedAt: '2026-11-20T12:30:00Z',
 } as const
 
+const emptyLearningPlan: LearningPlan = {
+  attemptId: 'historic-22', roleId: 'qa-jr', questionnaireVersion: 'Q1', matrixVersion: 'M1',
+  readinessPercentage: '72.0', summary: { totalGaps: 0, coveredCompetencies: 0, recommendationCount: 0 },
+  recommendations: [], uncoveredCompetencies: [],
+}
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } } })
   const view = render(
@@ -52,6 +59,7 @@ function renderPage() {
 }
 
 describe('RoleFormationPage', () => {
+  beforeEach(() => { vi.mocked(getLearningPlan).mockResolvedValue(emptyLearningPlan) })
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
   it('shows deterministic historical header and saved diagnosis without generating again', async () => {
@@ -93,7 +101,7 @@ describe('RoleFormationPage', () => {
     expect(document.querySelector('img[aria-hidden="true"]')).toHaveClass('motion-safe:animate-pulse', 'motion-reduce:animate-none')
     expect(screen.getByRole('heading', { name: 'QA' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Tu plan de formación' })).toBeInTheDocument()
-    expect(screen.getByText('Próximamente')).toBeInTheDocument()
+    expect(await screen.findByText('Cumplís los conocimientos esperados para este rol')).toBeInTheDocument()
     expect(screen.queryByText(diagnosis.currentSituation)).not.toBeInTheDocument()
     await waitFor(() => expect(generateDiagnosis).toHaveBeenCalledTimes(1))
   })
@@ -132,7 +140,7 @@ describe('RoleFormationPage', () => {
     expect(await screen.findByText('No pudimos preparar tu diagnóstico')).toBeInTheDocument()
     expect(screen.getByText('Tus resultados están guardados. Podés volver a intentarlo.')).toBeInTheDocument()
     expect(retryDiagnosis).not.toHaveBeenCalled()
-    expect(screen.getByText('Próximamente')).toBeInTheDocument()
+    expect(await screen.findByText('Cumplís los conocimientos esperados para este rol')).toBeInTheDocument()
     expect(screen.queryByText(diagnosis.currentSituation)).not.toBeInTheDocument()
     fireEvent.focus(window)
     expect(retryDiagnosis).not.toHaveBeenCalled()
@@ -141,14 +149,15 @@ describe('RoleFormationPage', () => {
     expect(generateDiagnosis).not.toHaveBeenCalled()
   })
 
-  it('keeps the future formation card separate in loading, success and failure states', async () => {
+  it('keeps the learning plan separate in diagnosis loading, success and failure states', async () => {
     vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA', description: 'Rol QA.' })
     vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
     vi.mocked(getDiagnosis).mockResolvedValue({ attemptId: 'historic-22', roleId: 'qa-jr', status: 'NOT_STARTED' })
     vi.mocked(generateDiagnosis).mockResolvedValue({ attemptId: 'historic-22', roleId: 'qa-jr', status: 'GENERATING', retryAfterSeconds: 2 })
     const loading = renderPage()
     const loadingPlan = await screen.findByRole('region', { name: 'Tu plan de formación' })
-    expect(loadingPlan).toHaveTextContent('Próximamente')
+    expect(loadingPlan).toHaveTextContent('Tu plan de formación')
+    expect(await screen.findByText('Cumplís los conocimientos esperados para este rol')).toBeInTheDocument()
     expect(loadingPlan).not.toHaveTextContent(diagnosis.currentSituation)
     loading.unmount()
 
@@ -157,8 +166,9 @@ describe('RoleFormationPage', () => {
     vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
     vi.mocked(getDiagnosis).mockResolvedValue(success)
     const completed = renderPage()
+    expect(await screen.findByText('Cumplís los conocimientos esperados para este rol')).toBeInTheDocument()
     const successPlan = await screen.findByRole('region', { name: 'Tu plan de formación' })
-    expect(successPlan.textContent).toBe('Tu plan de formaciónPróximamente')
+    expect(successPlan).toHaveTextContent('Cumplís los conocimientos esperados para este rol')
     expect(successPlan).not.toHaveTextContent(diagnosis.recommendedFocus)
     completed.unmount()
 
@@ -167,8 +177,9 @@ describe('RoleFormationPage', () => {
     vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
     vi.mocked(getDiagnosis).mockResolvedValue({ attemptId: 'historic-22', roleId: 'qa-jr', status: 'FAILED', failureCode: 'PROVIDER_ERROR', canRetry: true })
     renderPage()
+    expect(await screen.findByText('Cumplís los conocimientos esperados para este rol')).toBeInTheDocument()
     const errorPlan = await screen.findByRole('region', { name: 'Tu plan de formación' })
-    expect(errorPlan.textContent).toBe('Tu plan de formaciónPróximamente')
+    expect(errorPlan).toHaveTextContent('Cumplís los conocimientos esperados para este rol')
     expect(errorPlan).not.toHaveTextContent('No pudimos preparar tu diagnóstico')
   })
 

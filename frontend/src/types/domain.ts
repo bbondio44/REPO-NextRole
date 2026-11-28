@@ -79,6 +79,62 @@ export interface ExplainabilityDiagnosisResponse {
   canRetry?: boolean | null
 }
 
+export type LearningResourceType = 'COURSE' | 'TUTORIAL' | 'DOCUMENTATION' | 'INTERACTIVE'
+export type LearningImportance = 'ESSENTIAL' | 'COMPLEMENTARY'
+export type LearningUncoveredReason = 'NO_SUITABLE_RESOURCE' | 'PLAN_LIMIT'
+
+export interface LearningCompetencyRecommendation {
+  competencyCode: string
+  competencyName: string
+  currentLevel: KnowledgeLevel
+  requiredLevel: KnowledgeLevel
+  importance: LearningImportance
+  gap: number
+  priority: number
+  targetLevel: KnowledgeLevel
+  learningObjective: string
+}
+
+export interface LearningRecommendation {
+  resourceId: string
+  title: string
+  description: string
+  provider: string
+  url: string
+  resourceType: LearningResourceType
+  languageCode: 'es' | 'en'
+  isFree: boolean
+  verifiedAt: string
+  priorityScore: number
+  competencies: LearningCompetencyRecommendation[]
+}
+
+export interface LearningUncoveredCompetency {
+  competencyCode: string
+  competencyName: string
+  currentLevel: KnowledgeLevel
+  requiredLevel: KnowledgeLevel
+  importance: LearningImportance
+  gap: number
+  priority: number
+  reason: LearningUncoveredReason
+}
+
+export interface LearningPlan {
+  attemptId: string
+  roleId: string
+  questionnaireVersion: string
+  matrixVersion: string
+  readinessPercentage: string
+  summary: {
+    totalGaps: number
+    coveredCompetencies: number
+    recommendationCount: number
+  }
+  recommendations: LearningRecommendation[]
+  uncoveredCompetencies: LearningUncoveredCompetency[]
+}
+
 export const ASSESSMENT_ROLE_NAME: Record<string, string> = {
   'backend-dev-jr': 'Backend',
   'frontend-dev-jr': 'Frontend',
