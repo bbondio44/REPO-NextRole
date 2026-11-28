@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ExplainabilityProperties {
     private String provider = "openrouter";
     private String model = "baidu/ernie-5.5-flash-preview:free";
-    private String promptVersion = "explainability-v5";
+    private String promptVersion = "explainability-v6";
     private String openrouterUrl = "https://openrouter.ai/api/v1/chat/completions";
     private String openrouterApiKey = "";
     private Duration connectTimeout = Duration.ofSeconds(3);

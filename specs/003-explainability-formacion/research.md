@@ -52,6 +52,18 @@ La decisión 21 de `specs/001-autoevaluacion-matching/spec.md` y su párrafo `Ro
 
 La revisión de consumidores confirmó que `assessment_roles.name` no alimenta las vistas actuales: el frontend usa `ASSESSMENT_ROLE_NAME`; Matching/Skill Gap usan IDs; `RoleDetailPage` lee el catálogo legado V1 `roles`. V7 puede actualizar `name` a los títulos aprobados sin alterar ranking actual/histórico ni resultados persistidos. Los checks de integración de migración que verifican valores de `name` deben ajustarse; ninguna pantalla existente se modifica.
 
+## Metadatos seguros de fallos (aclaración aprobada)
+
+V8 es el siguiente número libre: la cadena existente termina en V7 y `specs/004-profile-onboarding/research.md` determina que Profile/Onboarding no requiere una migración. Se agregan únicamente estado HTTP y categoría de transporte acotada a la fila canónica existente. Los campos operativos ya disponibles se guardan también para fallos. No se introduce historial por intento, tabla de auditoría, datos crudos del proveedor ni una nueva infraestructura. La respuesta HTTP de Explainability no cambia.
+
+### Decisiones aprobadas de V6 y nombres — 2026-11-28
+
+V6 toma V5 como base literal, conserva todas sus instrucciones y agrega únicamente una sección de presentación después de «Redacción y explicación». La sección pide párrafos naturales de extensión moderada y negritas selectivas después de definir el diagnóstico, sin alterar su análisis, profundidad ni conclusiones y sin fijar cantidades de párrafos o párrafos por competencia. Se conservan también las instrucciones orientativas de extensión heredadas literalmente de V5. Todo se genera en una sola solicitud y el máximo de salida continúa configurable, con valor efectivo de 5000 tokens.
+
+La identidad profesional oficial se alinea en `assessment_roles` mediante V9 (QA Tester y Cloud Engineer, junto con los otros cuatro títulos ya vigentes). La investigación de Profile/Onboarding indica que no necesita migración; no hay otro archivo migratorio concurrente. V9 cambia solo nombres actuales, sin descripciones ni snapshots exitosos. La UI consume los nombres del catálogo para Formación; el mapa visual conserva etiquetas de fallback iguales a los nombres oficiales.
+
+El cliente implementa un renderizador local limitado a negrita `**...**` y separadores de párrafos/nuevas líneas con nodos React; así no interpreta HTML ni necesita una biblioteca Markdown. El texto plano legado V5 sigue siendo texto plano.
+
 ## Criterios que no se pueden verificar sin ejecución autorizada
 
 - Disponibilidad actual/cuotas y respuesta real del modelo free.

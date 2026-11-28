@@ -33,7 +33,7 @@ nextrole:
   explainability:
     provider: ${EXPLAINABILITY_PROVIDER:openrouter}
     model: ${EXPLAINABILITY_MODEL:baidu/ernie-5.5-flash-preview:free}
-    prompt-version: ${EXPLAINABILITY_PROMPT_VERSION:explainability-v5}
+    prompt-version: ${EXPLAINABILITY_PROMPT_VERSION:explainability-v6}
     openrouter-url: ${OPENROUTER_URL:https://openrouter.ai/api/v1/chat/completions}
     openrouter-api-key: ${OPENROUTER_API_KEY:}
     connect-timeout: ${EXPLAINABILITY_CONNECT_TIMEOUT:3s}

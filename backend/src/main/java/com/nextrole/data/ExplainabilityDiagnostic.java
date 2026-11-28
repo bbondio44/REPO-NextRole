@@ -73,6 +73,12 @@ public class ExplainabilityDiagnostic {
     @Column(name = "duration_ms")
     public Long durationMs;
 
+    @Column(name = "provider_http_status")
+    public Integer providerHttpStatus;
+
+    @Column(name = "transport_category", length = 16)
+    public String transportCategory;
+
     @Column(name = "input_tokens")
     public Long inputTokens;
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -55,17 +55,21 @@ describe('RoleFormationPage', () => {
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
   it('shows deterministic historical header and saved diagnosis without generating again', async () => {
-    vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA vigente', description: 'Descripción vigente.' })
+    vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA Tester', description: 'Descripción vigente.' })
     vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
     vi.mocked(getDiagnosis).mockResolvedValue(success)
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'QA histórico' })).toBeInTheDocument()
-    expect(screen.getByText('72%')).toBeInTheDocument()
-    expect(screen.getByText(/20 nov 2026/)).toBeInTheDocument()
-    expect(screen.getByText('Cuestionario Q1 · Matriz M1')).toBeInTheDocument()
-    expect(screen.getByText('Descripción histórica del rol.')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Emblema de QA' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'QA Tester' })).toBeInTheDocument()
+    expect(await screen.findByText('72%')).toBeInTheDocument()
+    expect(screen.queryByText(/Evaluación realizada el/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Cuestionario Q1/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Matriz M1/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Autoevaluación declarada; no es una certificación.')).not.toBeInTheDocument()
+    const historicalDescription = await screen.findByText('Descripción histórica del rol.')
+    expect(historicalDescription).toBeInTheDocument()
+    expect(historicalDescription).toHaveClass('text-[15px]')
+    expect(screen.getByRole('img', { name: 'Emblema de QA Tester' })).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Porcentaje de preparación' })).toHaveAttribute('aria-valuenow', '72')
     expect(screen.getByRole('heading', { name: 'Tu situación actual' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'En qué deberías enfocarte' })).toBeInTheDocument()
@@ -73,6 +77,7 @@ describe('RoleFormationPage', () => {
     expect(screen.getByRole('heading', { name: 'Cómo te acerca al mundo laboral' })).toBeInTheDocument()
     expect(screen.getByText(diagnosis.currentSituation)).toBeInTheDocument()
     expect(document.querySelector('img[aria-hidden="true"]')?.getAttribute('src')).toContain('mascot-pointing')
+    expect(document.querySelector('img[aria-hidden="true"]')).toHaveClass('h-24', 'w-24')
     expect(screen.getByRole('heading', { name: 'Tu plan de formación' })).toBeInTheDocument()
     const backLink = screen.getByRole('link', { name: 'Volver' })
     expect(backLink).toHaveAttribute('href', '/roles?attemptId=historic-22')
@@ -82,8 +87,28 @@ describe('RoleFormationPage', () => {
     expect(generateDiagnosis).not.toHaveBeenCalled()
   })
 
+  it('renders V6 paragraph breaks and limited bold safely while preserving plain text', async () => {
+    const formattedDiagnosis = {
+      ...diagnosis,
+      currentSituation: 'Reconocés **estadística aplicada**.\n\nTambién analizás <img src=x onerror=alert(1)> sin etiquetas ejecutables.',
+      recommendedFocus: 'Las consultas SQL permiten integrar datos.',
+    }
+    vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA Tester', description: 'Descripción profesional.' })
+    vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...success, diagnosis: formattedDiagnosis })
+    const { container } = renderPage()
+
+    const section = (await screen.findByRole('heading', { name: 'Tu situación actual' })).parentElement!
+    expect(within(section).getByText('estadística aplicada', { selector: 'strong' })).toBeInTheDocument()
+    expect(within(section).getAllByText(/./, { selector: 'p' })).toHaveLength(2)
+    expect(within(section).getByText(/<img src=x onerror=alert\(1\)>/)).toBeInTheDocument()
+    expect(container.querySelector('img[src="x"][onerror], script')).toBeNull()
+    expect(screen.getByText('Las consultas SQL permiten integrar datos.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'QA Tester' })).toBeInTheDocument()
+  })
+
   it('starts initial generation once from NOT_STARTED and keeps deterministic content visible', async () => {
-    vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA', description: 'Rol QA.' })
+    vi.mocked(getRoleCatalogEntry).mockResolvedValue({ roleId: 'qa-jr', name: 'QA Tester', description: 'Rol QA.' })
     vi.mocked(getAssessmentAttempt).mockResolvedValue(attempt)
     vi.mocked(getDiagnosis).mockResolvedValue({ attemptId: 'historic-22', roleId: 'qa-jr', status: 'NOT_STARTED' })
     vi.mocked(generateDiagnosis).mockResolvedValue({ attemptId: 'historic-22', roleId: 'qa-jr', status: 'GENERATING', retryAfterSeconds: 2 })
@@ -91,7 +116,7 @@ describe('RoleFormationPage', () => {
 
     expect(await screen.findByText('Estamos preparando tu diagnóstico')).toBeInTheDocument()
     expect(document.querySelector('img[aria-hidden="true"]')).toHaveClass('motion-safe:animate-pulse', 'motion-reduce:animate-none')
-    expect(screen.getByRole('heading', { name: 'QA' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'QA Tester' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Tu plan de formación' })).toBeInTheDocument()
     expect(screen.getByText('Próximamente')).toBeInTheDocument()
     expect(screen.queryByText(diagnosis.currentSituation)).not.toBeInTheDocument()

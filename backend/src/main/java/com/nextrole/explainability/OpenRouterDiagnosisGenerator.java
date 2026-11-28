@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -12,8 +13,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.net.http.HttpTimeoutException;
+import javax.net.ssl.SSLException;
 
 @Component
 public class OpenRouterDiagnosisGenerator implements DiagnosisGenerator {
@@ -41,33 +47,38 @@ public class OpenRouterDiagnosisGenerator implements DiagnosisGenerator {
 
         long started = System.nanoTime();
         try {
-            String body = client.post()
+            ResponseEntity<String> response = client.post()
                     .uri(properties.getOpenrouterUrl())
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .header("Authorization", "Bearer " + apiKey)
                     .body(request(context, prompt))
                     .retrieve()
-                    .body(String.class);
-            long durationMs = (System.nanoTime() - started) / 1_000_000;
-            return parseResponse(body, durationMs);
+                    .toEntity(String.class);
+            long durationMs = elapsedMillis(started);
+            return parseResponse(response.getBody(), durationMs, response.getStatusCode().value());
         } catch (RestClientResponseException e) {
             int status = e.getStatusCode().value();
             log.warn("OpenRouter returned HTTP status {}", status);
+            long durationMs = elapsedMillis(started);
             if (status == 429) {
-                throw new GenerationException(FailureCode.PROVIDER_RATE_LIMITED);
+                throw new GenerationException(FailureCode.PROVIDER_RATE_LIMITED, durationMs, status, null);
             }
             if (e.getStatusCode().is5xxServerError()) {
-                throw new GenerationException(FailureCode.PROVIDER_UNAVAILABLE);
+                throw new GenerationException(FailureCode.PROVIDER_UNAVAILABLE, durationMs, status, null);
             }
-            throw new GenerationException(FailureCode.PROVIDER_HTTP_ERROR);
+            throw new GenerationException(FailureCode.PROVIDER_HTTP_ERROR, durationMs, status, null);
         } catch (ResourceAccessException e) {
-            if (hasTimeoutCause(e)) throw new GenerationException(FailureCode.PROVIDER_TIMEOUT);
-            throw new GenerationException(FailureCode.PROVIDER_UNAVAILABLE);
+            TransportCategory category = transportCategory(e);
+            FailureCode code = category == TransportCategory.TIMEOUT
+                    ? FailureCode.PROVIDER_TIMEOUT : FailureCode.PROVIDER_UNAVAILABLE;
+            throw new GenerationException(code, elapsedMillis(started), null, category);
         } catch (DiagnosisGenerator.GenerationException e) {
-            throw e;
+            throw new GenerationException(e.failureCode(),
+                    e.durationMs() == null ? elapsedMillis(started) : e.durationMs(),
+                    e.providerHttpStatus(), e.transportCategory());
         } catch (Exception e) {
-            throw new GenerationException(FailureCode.PROVIDER_ERROR);
+            throw new GenerationException(FailureCode.PROVIDER_ERROR, elapsedMillis(started), null, null);
         }
     }
 
@@ -84,23 +95,27 @@ public class OpenRouterDiagnosisGenerator implements DiagnosisGenerator {
         return request;
     }
 
-    private GenerationResult parseResponse(String body, long durationMs) {
-        if (body == null || body.isBlank()) throw new GenerationException(FailureCode.EMPTY_PROVIDER_CONTENT);
+    private GenerationResult parseResponse(String body, long durationMs, int providerHttpStatus) {
+        if (body == null || body.isBlank()) {
+            throw new GenerationException(FailureCode.EMPTY_PROVIDER_CONTENT, durationMs, providerHttpStatus, null);
+        }
         try {
             JsonNode response = mapper.readTree(body);
             JsonNode choices = response == null ? null : response.path("choices");
             if (response == null || !response.isObject() || !choices.isArray() || choices.isEmpty()
-                    || !choices.get(0).isObject()) throw malformedResponse();
+                    || !choices.get(0).isObject()) throw malformedResponse(durationMs, providerHttpStatus);
             JsonNode choice = choices.get(0);
             JsonNode finishReason = choice.get("finish_reason");
             if (finishReason != null && finishReason.isTextual() && "length".equals(finishReason.textValue())) {
-                throw new GenerationException(FailureCode.TRUNCATED_PROVIDER_RESPONSE);
+                throw new GenerationException(FailureCode.TRUNCATED_PROVIDER_RESPONSE, durationMs, providerHttpStatus, null);
             }
             JsonNode message = choice.get("message");
-            if (message == null || !message.isObject()) throw malformedResponse();
+            if (message == null || !message.isObject()) throw malformedResponse(durationMs, providerHttpStatus);
             JsonNode content = message.get("content");
-            if (content == null || !content.isTextual()) throw malformedResponse();
-            if (content.textValue().isBlank()) throw new GenerationException(FailureCode.EMPTY_PROVIDER_CONTENT);
+            if (content == null || !content.isTextual()) throw malformedResponse(durationMs, providerHttpStatus);
+            if (content.textValue().isBlank()) {
+                throw new GenerationException(FailureCode.EMPTY_PROVIDER_CONTENT, durationMs, providerHttpStatus, null);
+            }
             JsonNode usageNode = response.path("usage");
             Usage usage = usageNode.isObject() ? new Usage(
                     nullableLong(usageNode.get("prompt_tokens")),
@@ -109,11 +124,11 @@ public class OpenRouterDiagnosisGenerator implements DiagnosisGenerator {
                     nullableDecimal(usageNode.get("cost"))) : null;
             String servedModel = response.path("model").isTextual() ? response.path("model").textValue() : null;
             return new GenerationResult(content.textValue(), properties.getModel(), servedModel,
-                    "openrouter", usage, durationMs);
+                    "openrouter", usage, durationMs, providerHttpStatus);
         } catch (GenerationException e) {
             throw e;
         } catch (Exception e) {
-            throw malformedResponse();
+            throw new GenerationException(FailureCode.MALFORMED_PROVIDER_RESPONSE, durationMs, providerHttpStatus, null);
         }
     }
 
@@ -125,14 +140,22 @@ public class OpenRouterDiagnosisGenerator implements DiagnosisGenerator {
         return value != null && value.isNumber() ? value.decimalValue() : null;
     }
 
-    private static boolean hasTimeoutCause(Throwable error) {
+    private static TransportCategory transportCategory(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) return true;
+            if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) return TransportCategory.TIMEOUT;
+            if (cause instanceof UnknownHostException) return TransportCategory.DNS;
+            if (cause instanceof SSLException) return TransportCategory.TLS;
+            if (cause instanceof ConnectException || cause instanceof SocketException) return TransportCategory.CONNECTION;
+            if (cause instanceof IOException) return TransportCategory.IO;
         }
-        return false;
+        return TransportCategory.OTHER;
     }
 
-    private static GenerationException malformedResponse() {
-        return new GenerationException(FailureCode.MALFORMED_PROVIDER_RESPONSE);
+    private static long elapsedMillis(long started) {
+        return (System.nanoTime() - started) / 1_000_000;
+    }
+
+    private static GenerationException malformedResponse(long durationMs, int providerHttpStatus) {
+        return new GenerationException(FailureCode.MALFORMED_PROVIDER_RESPONSE, durationMs, providerHttpStatus, null);
     }
 }

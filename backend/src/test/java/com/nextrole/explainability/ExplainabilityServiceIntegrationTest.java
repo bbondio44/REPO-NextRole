@@ -88,7 +88,7 @@ class ExplainabilityServiceIntegrationTest {
 
         assertEquals(ExplainabilityDiagnosticStatus.SUCCEEDED, first.status());
         assertEquals(ExplainabilityDiagnosticStatus.SUCCEEDED, second.status());
-        assertEquals("QA", persisted.roleNameSnapshot);
+        assertEquals("QA Tester", persisted.roleNameSnapshot);
         assertEquals(1, persisted.attemptCount);
         assertNotNull(persisted.contextHash);
         assertEquals(64, persisted.contextHash.trim().length());
@@ -175,9 +175,24 @@ class ExplainabilityServiceIntegrationTest {
             UUID user = usersByCategory.get(category);
             ExplainabilityContext actual = contexts.build(user, attempt, roleId);
             JsonNode expected = mapper.readTree(Files.readString(fixtureRoot.resolve(fixture.path("contextFile").asText())));
+            // Q2/M1 fixtures retain the experiment-era label. Only the role's approved presentation name changed.
+            expected = expected.deepCopy();
+            ((com.fasterxml.jackson.databind.node.ObjectNode) expected).put("roleName", approvedRoleName(roleId));
             JsonNode actualJson = mapper.readTree(actual.canonicalJson(mapper));
             assertEquals(expected, actualJson, fixtureId);
         }
+    }
+
+    private static String approvedRoleName(String roleId) {
+        return switch (roleId) {
+            case "backend-dev-jr" -> "Backend Developer";
+            case "frontend-dev-jr" -> "Frontend Developer";
+            case "fullstack-dev-jr" -> "Full Stack Developer";
+            case "qa-jr" -> "QA Tester";
+            case "data-analyst-jr" -> "Data Analyst";
+            case "cloud-jr" -> "Cloud Engineer";
+            default -> throw new IllegalArgumentException("Unknown fixture role: " + roleId);
+        };
     }
 
     @TestConfiguration

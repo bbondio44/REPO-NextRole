@@ -35,7 +35,10 @@ public interface ExplainabilityDiagnosticRepository extends Repository<Explainab
     @Query(value = """
             UPDATE explainability_diagnostics
                SET status='GENERATING', generation_token=:token, lease_until=:leaseUntil,
-                   attempt_count=attempt_count + 1, failure_code=NULL, updated_at=now()
+                   attempt_count=attempt_count + 1, failure_code=NULL, provider=NULL, model_requested=NULL,
+                   prompt_version=NULL, prompt_hash=NULL, context_hash=NULL, duration_ms=NULL,
+                   provider_http_status=NULL, transport_category=NULL, model_served=NULL,
+                   input_tokens=NULL, output_tokens=NULL, reasoning_tokens=NULL, provider_cost=NULL, updated_at=now()
              WHERE attempt_id=:attemptId AND role_id=:roleId AND status='FAILED'
             """, nativeQuery = true)
     int claimFailed(@Param("attemptId") UUID attemptId, @Param("roleId") String roleId,
@@ -46,7 +49,10 @@ public interface ExplainabilityDiagnosticRepository extends Repository<Explainab
     @Query(value = """
             UPDATE explainability_diagnostics
                SET status='GENERATING', generation_token=:token, lease_until=:leaseUntil,
-                   attempt_count=attempt_count + 1, failure_code=NULL, updated_at=now()
+                   attempt_count=attempt_count + 1, failure_code=NULL, provider=NULL, model_requested=NULL,
+                   prompt_version=NULL, prompt_hash=NULL, context_hash=NULL, duration_ms=NULL,
+                   provider_http_status=NULL, transport_category=NULL, model_served=NULL,
+                   input_tokens=NULL, output_tokens=NULL, reasoning_tokens=NULL, provider_cost=NULL, updated_at=now()
              WHERE attempt_id=:attemptId AND role_id=:roleId AND status='GENERATING' AND lease_until <= :now
             """, nativeQuery = true)
     int claimExpired(@Param("attemptId") UUID attemptId, @Param("roleId") String roleId,
@@ -61,7 +67,8 @@ public interface ExplainabilityDiagnosticRepository extends Repository<Explainab
                    model_requested=:modelRequested, model_served=:modelServed, prompt_version=:promptVersion,
                    prompt_hash=:promptHash, context_hash=:contextHash, duration_ms=:durationMs,
                    input_tokens=:inputTokens, output_tokens=:outputTokens, reasoning_tokens=:reasoningTokens,
-                   provider_cost=:providerCost, role_name_snapshot=:roleName,
+                   provider_cost=:providerCost, provider_http_status=NULL, transport_category=NULL,
+                   role_name_snapshot=:roleName,
                    role_description_snapshot=:roleDescription, lease_until=NULL, failure_code=NULL,
                    succeeded_at=now(), updated_at=now()
              WHERE attempt_id=:attemptId AND role_id=:roleId AND status='GENERATING' AND generation_token=:token
@@ -80,9 +87,24 @@ public interface ExplainabilityDiagnosticRepository extends Repository<Explainab
     @Modifying
     @Query(value = """
             UPDATE explainability_diagnostics
-               SET status='FAILED', lease_until=NULL, failure_code=:failureCode, updated_at=now()
+               SET status='FAILED', lease_until=NULL, failure_code=:failureCode,
+                   provider=:provider, model_requested=:modelRequested, prompt_version=:promptVersion,
+                   prompt_hash=:promptHash, context_hash=:contextHash, duration_ms=:durationMs,
+                   provider_http_status=:providerHttpStatus, transport_category=:transportCategory,
+                   model_served=NULL, input_tokens=NULL, output_tokens=NULL, reasoning_tokens=NULL,
+                   provider_cost=NULL, updated_at=now()
              WHERE attempt_id=:attemptId AND role_id=:roleId AND status='GENERATING' AND generation_token=:token
             """, nativeQuery = true)
     int completeFailure(@Param("attemptId") UUID attemptId, @Param("roleId") String roleId,
-                        @Param("token") UUID token, @Param("failureCode") String failureCode);
+                        @Param("token") UUID token, @Param("failureCode") String failureCode,
+                        @Param("provider") String provider, @Param("modelRequested") String modelRequested,
+                        @Param("promptVersion") String promptVersion, @Param("promptHash") String promptHash,
+                        @Param("contextHash") String contextHash, @Param("durationMs") Long durationMs,
+                        @Param("providerHttpStatus") Integer providerHttpStatus,
+                        @Param("transportCategory") String transportCategory);
+
+    default int completeFailure(UUID attemptId, String roleId, UUID token, String failureCode) {
+        return completeFailure(attemptId, roleId, token, failureCode, null, null, null,
+                null, null, null, null, null);
+    }
 }

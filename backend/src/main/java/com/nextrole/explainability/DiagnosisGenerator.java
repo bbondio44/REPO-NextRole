@@ -7,7 +7,12 @@ public interface DiagnosisGenerator {
     GenerationResult generate(ExplainabilityContext context, ExplainabilityPromptCatalog.PromptResource prompt);
 
     record GenerationResult(String rawResponse, String modelRequested, String modelServed,
-                            String provider, Usage usage, Long durationMs) {
+                            String provider, Usage usage, Long durationMs, Integer providerHttpStatus) {
+        public GenerationResult(String rawResponse, String modelRequested, String modelServed,
+                                String provider, Usage usage, Long durationMs) {
+            this(rawResponse, modelRequested, modelServed, provider, usage, durationMs, null);
+        }
+
         public GenerationResult {
             if (rawResponse == null) throw new IllegalArgumentException("rawResponse is required");
             if (modelRequested == null || modelRequested.isBlank()) {
@@ -35,14 +40,30 @@ public interface DiagnosisGenerator {
         INVALID_COMPETENCY_REFERENCE
     }
 
+    enum TransportCategory { DNS, TLS, CONNECTION, IO, OTHER, TIMEOUT }
+
     final class GenerationException extends RuntimeException {
         private final FailureCode failureCode;
+        private final Long durationMs;
+        private final Integer providerHttpStatus;
+        private final TransportCategory transportCategory;
 
         public GenerationException(FailureCode failureCode) {
+            this(failureCode, null, null, null);
+        }
+
+        public GenerationException(FailureCode failureCode, Long durationMs, Integer providerHttpStatus,
+                                   TransportCategory transportCategory) {
             super(failureCode.name());
             this.failureCode = failureCode;
+            this.durationMs = durationMs;
+            this.providerHttpStatus = providerHttpStatus;
+            this.transportCategory = transportCategory;
         }
 
         public FailureCode failureCode() { return failureCode; }
+        public Long durationMs() { return durationMs; }
+        public Integer providerHttpStatus() { return providerHttpStatus; }
+        public TransportCategory transportCategory() { return transportCategory; }
     }
 }

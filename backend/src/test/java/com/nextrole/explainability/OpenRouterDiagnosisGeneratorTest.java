@@ -124,6 +124,38 @@ class OpenRouterDiagnosisGeneratorTest {
     }
 
     @Test
+    void retainsHttpStatusAndDurationWithoutRetainingTheProviderBody() {
+        server.expect(requestTo(ENDPOINT)).andRespond(withStatus(org.springframework.http.HttpStatus.BAD_GATEWAY)
+                .body("private-upstream-detail").contentType(MediaType.APPLICATION_JSON));
+
+        var error = assertThrows(DiagnosisGenerator.GenerationException.class,
+                () -> generator().generate(context(), new ExplainabilityPromptCatalog.PromptResource(
+                        "explainability-v5", "approved prompt", "a".repeat(64))));
+
+        server.verify();
+        assertEquals(502, error.providerHttpStatus());
+        assertNotNull(error.durationMs());
+        assertNull(error.transportCategory());
+        assertFalse(error.getMessage().contains("private-upstream-detail"));
+    }
+
+    @Test
+    void classifiesDnsTransportFailuresWithoutPersistingExceptionText() {
+        server.expect(requestTo(ENDPOINT)).andRespond(withException(
+                new java.net.UnknownHostException("secret-host-detail")));
+
+        var error = assertThrows(DiagnosisGenerator.GenerationException.class,
+                () -> generator().generate(context(), new ExplainabilityPromptCatalog.PromptResource(
+                        "explainability-v5", "approved prompt", "a".repeat(64))));
+
+        server.verify();
+        assertNull(error.providerHttpStatus());
+        assertEquals(DiagnosisGenerator.TransportCategory.DNS, error.transportCategory());
+        assertNotNull(error.durationMs());
+        assertFalse(error.getMessage().contains("secret-host-detail"));
+    }
+
+    @Test
     void mapsUpstreamRateLimitsToSanitizedFailureWithoutRetainingProviderBody() {
         server.expect(requestTo(ENDPOINT)).andRespond(withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS)
                 .body("provider-secret-detail").contentType(MediaType.APPLICATION_JSON));

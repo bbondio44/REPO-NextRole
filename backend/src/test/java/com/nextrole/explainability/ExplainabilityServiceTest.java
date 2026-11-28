@@ -70,7 +70,7 @@ class ExplainabilityServiceTest {
                 DIAGNOSIS_JSON, properties.getModel(), "served/model", "fake",
                 new DiagnosisGenerator.Usage(100L, 50L, null, null), 25L));
         when(diagnostics.completeSuccess(eq(ATTEMPT_ID), eq(ROLE_ID), any(), anyString(), eq("fake"),
-                eq(properties.getModel()), eq("served/model"), eq("explainability-v5"), anyString(), anyString(),
+                eq(properties.getModel()), eq("served/model"), eq("explainability-v6"), anyString(), anyString(),
                 eq(25L), eq(100L), eq(50L), isNull(), isNull(), eq("QA"), eq("Descripción guardada"))).thenReturn(1);
 
         var result = service.generateInitial(USER_ID, ATTEMPT_ID, ROLE_ID);
@@ -156,13 +156,17 @@ class ExplainabilityServiceTest {
                 .thenReturn(1);
         when(generator.generate(eq(context), any())).thenThrow(new DiagnosisGenerator.GenerationException(
                 DiagnosisGenerator.FailureCode.PROVIDER_UNAVAILABLE));
-        when(diagnostics.completeFailure(eq(ATTEMPT_ID), eq(ROLE_ID), any(), eq("PROVIDER_UNAVAILABLE"))).thenReturn(1);
+        when(diagnostics.completeFailure(eq(ATTEMPT_ID), eq(ROLE_ID), any(), eq("PROVIDER_UNAVAILABLE"),
+                anyString(), anyString(), anyString(), anyString(), anyString(), any(), any(), any())).thenReturn(1);
 
         var result = service.generateInitial(USER_ID, ATTEMPT_ID, ROLE_ID);
 
         assertEquals(ExplainabilityDiagnosticStatus.FAILED, result.status());
         assertEquals("PROVIDER_UNAVAILABLE", result.failureCode());
         assertNull(result.diagnosis());
+        verify(diagnostics).completeFailure(eq(ATTEMPT_ID), eq(ROLE_ID), any(), eq("PROVIDER_UNAVAILABLE"),
+                eq(properties.getProvider()), eq(properties.getModel()), eq("explainability-v6"),
+                matches("[A-F0-9]{64}"), matches("[A-F0-9]{64}"), any(), isNull(), isNull());
         verify(diagnostics, never()).completeSuccess(any(), anyString(), any(), anyString(), anyString(), anyString(),
                 any(), anyString(), anyString(), anyString(), any(), any(), any(), any(), any(), anyString(), anyString());
     }
@@ -178,7 +182,8 @@ class ExplainabilityServiceTest {
                 "{\"currentSituation\":\"x\",\"recommendedFocus\":\"y\",\"importanceExplanation\":\"z\",\"professionalRelevance\":\"w\",\"highlightedCompetencyIds\":[\"not-in-context\"]}",
                 properties.getModel(), null, "fake", null, null));
         when(diagnostics.completeFailure(eq(ATTEMPT_ID), eq(ROLE_ID), any(),
-                eq("INVALID_COMPETENCY_REFERENCE"))).thenReturn(1);
+                eq("INVALID_COMPETENCY_REFERENCE"), anyString(), anyString(), anyString(), anyString(), anyString(),
+                any(), any(), any())).thenReturn(1);
 
         var result = service.generateInitial(USER_ID, ATTEMPT_ID, ROLE_ID);
 

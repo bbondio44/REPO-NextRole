@@ -32,7 +32,7 @@ class ExplainabilityMigrationIntegrationTest {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Test
-    void v7AddsRoleCatalogAndDiagnosticConstraintsWithoutChangingHistoricalAssessmentData() throws Exception {
+    void v7ThroughV9RemainAdditiveAndPreserveHistoricalDataAndSuccessfulDiagnoses() throws Exception {
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .target("6").locations("classpath:db/migration").load().migrate();
         try (Connection connection = connection()) {
@@ -41,12 +41,33 @@ class ExplainabilityMigrationIntegrationTest {
         List<String> before = historicalSnapshot();
 
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .target("7").locations("classpath:db/migration").load().migrate();
+        UUID historicalSuccess = UUID.randomUUID();
+        try (Connection connection = connection()) {
+            insertGenerating(connection, historicalSuccess, Q1_ATTEMPT, "cloud-jr");
+            try (PreparedStatement success = connection.prepareStatement("""
+                    UPDATE explainability_diagnostics
+                       SET status='SUCCEEDED', diagnosis_content='{"currentSituation":"Historical","recommendedFocus":"Historical","importanceExplanation":"Historical","professionalRelevance":"Historical","highlightedCompetencyIds":[]}'::jsonb,
+                           role_name_snapshot='Cloud', role_description_snapshot='Historical cloud description',
+                           provider='openrouter', model_requested='historical-model', prompt_version='explainability-v5',
+                           prompt_hash=repeat('a',64), context_hash=repeat('b',64), succeeded_at=now(), lease_until=NULL
+                     WHERE id=?
+                    """)) {
+                success.setObject(1, historicalSuccess);
+                assertEquals(1, success.executeUpdate());
+            }
+        }
+
+        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration").load().migrate();
 
         try (Connection connection = connection()) {
-            assertEquals(before, historicalSnapshot(connection), "V7 must preserve Q1/Q2 attempts, answers and Matching");
+            assertEquals(before, historicalSnapshot(connection), "V7/V8 must preserve Q1/Q2 attempts, answers and Matching");
             assertEquals(6, scalar(connection, "SELECT count(*) FROM assessment_roles WHERE description IS NOT NULL"));
-            assertEquals(0, scalar(connection, "SELECT count(*) FROM explainability_diagnostics"));
+            assertEquals(1, scalar(connection, "SELECT count(*) FROM explainability_diagnostics"));
+            assertEquals(1, scalar(connection, "SELECT count(*) FROM explainability_diagnostics WHERE id='" + historicalSuccess + "' AND status='SUCCEEDED' AND diagnosis_content->>'currentSituation'='Historical' AND role_name_snapshot='Cloud' AND role_description_snapshot='Historical cloud description' AND provider_http_status IS NULL AND transport_category IS NULL"));
+            assertEquals(6, scalar(connection, "SELECT count(*) FROM assessment_roles WHERE (id='backend-dev-jr' AND name='Backend Developer') OR (id='frontend-dev-jr' AND name='Frontend Developer') OR (id='fullstack-dev-jr' AND name='Full Stack Developer') OR (id='qa-jr' AND name='QA Tester') OR (id='data-analyst-jr' AND name='Data Analyst') OR (id='cloud-jr' AND name='Cloud Engineer')"));
+            assertEquals(1, scalar(connection, "SELECT count(*) FROM assessment_roles WHERE id='cloud-jr' AND description LIKE 'Se encarga de implementar, administrar%'"));
             assertEquals(31, scalar(connection, "SELECT count(*) FROM assessment_answers WHERE attempt_id='" + Q1_ATTEMPT + "'"));
             assertEquals(31, scalar(connection, "SELECT count(*) FROM assessment_answers WHERE attempt_id='" + Q2_ATTEMPT + "'"));
             assertEquals(12, scalar(connection, "SELECT count(*) FROM assessment_role_results"));
@@ -58,6 +79,14 @@ class ExplainabilityMigrationIntegrationTest {
             UUID row = UUID.randomUUID();
             insertGenerating(connection, row, Q1_ATTEMPT, "qa-jr");
             assertConstraintRejects(connection, "INSERT INTO explainability_diagnostics(attempt_id, role_id, status, generation_token, lease_until) VALUES ('" + Q1_ATTEMPT + "', 'qa-jr', 'GENERATING', gen_random_uuid(), now())");
+            UUID failedRow = UUID.randomUUID();
+            insertGenerating(connection, failedRow, Q1_ATTEMPT, "frontend-dev-jr");
+            try (PreparedStatement fail = connection.prepareStatement("UPDATE explainability_diagnostics SET status='FAILED', lease_until=NULL, failure_code='PROVIDER_ERROR' WHERE id=?")) {
+                fail.setObject(1, failedRow);
+                assertEquals(1, fail.executeUpdate());
+            }
+            assertConstraintRejects(connection, "UPDATE explainability_diagnostics SET provider_http_status=99 WHERE id='" + failedRow + "'");
+            assertConstraintRejects(connection, "UPDATE explainability_diagnostics SET transport_category='SECRET_DETAIL' WHERE id='" + failedRow + "'");
             try (PreparedStatement success = connection.prepareStatement("""
                     UPDATE explainability_diagnostics
                        SET status='SUCCEEDED', diagnosis_content='{}'::jsonb,

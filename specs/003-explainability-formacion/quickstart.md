@@ -14,7 +14,7 @@ npm --prefix frontend run lint
 git diff --check
 ```
 
-Las pruebas de integración usan Testcontainers/PostgreSQL desechable y un generador falso; no requieren API key, no acceden a OpenRouter ni consumen tokens. Validar como mínimo: V7 aditiva desde V6; histórico Q1 y Q2/M1; schema/priority/context; compatibilidad reproducible del contexto Java con el contrato experimental Python (incluidos nombres, tipos, niveles, descripciones, clasificación/importancia, brechas, prioridad, porcentaje y descripción de rol, excluyendo metadatos locales); ownership; concurrencia; persistencia/reutilización; timeout, JSON inválido y reintento manual; navegación y estados UI. No probar cuotas internas porque no existen.
+Las pruebas de integración usan Testcontainers/PostgreSQL desechable y un generador falso; no requieren API key, no acceden a OpenRouter ni consumen tokens. Validar como mínimo: V7 aditiva desde V6, V8 aditiva sobre V7 y V9 aditiva sobre V8; preservación de diagnósticos exitosos y snapshots; nombres profesionales oficiales; metadatos seguros en fallos HTTP y de transporte; reemplazo de metadatos al reclamar reintentos manuales; histórico Q1 y Q2/M1; schema/priority/context; compatibilidad reproducible del contexto Java con el contrato experimental Python (incluidos nombres, tipos, niveles, descripciones, clasificación/importancia, brechas, prioridad, porcentaje y descripción de rol, excluyendo metadatos locales); ownership; concurrencia; persistencia/reutilización; timeout, JSON inválido y reintento manual; navegación y estados UI. El frontend debe validar texto plano V5, párrafos y negrita segura V6, sin interpretar HTML. No probar cuotas internas porque no existen.
 
 ## Validación manual posterior
 

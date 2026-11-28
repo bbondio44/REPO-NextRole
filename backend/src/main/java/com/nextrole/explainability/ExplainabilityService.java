@@ -127,12 +127,18 @@ public class ExplainabilityService {
                                             ExplainabilityPromptCatalog.PromptResource prompt) {
         String contextHash = context.sha256(mapper);
         final DiagnosisGenerator.GenerationResult generated;
+        long generationStarted = System.nanoTime();
         try {
             generated = generator.generate(context, prompt);
         } catch (DiagnosisGenerator.GenerationException e) {
-            return fail(attemptId, roleId, generationToken, e.failureCode().name());
+            return fail(attemptId, roleId, generationToken, new FailureDetails(e.failureCode().name(),
+                    properties.getProvider(), properties.getModel(), prompt.version(), prompt.sha256(), contextHash,
+                    e.durationMs() == null ? elapsedMillis(generationStarted) : e.durationMs(),
+                    e.providerHttpStatus(), e.transportCategory() == null ? null : e.transportCategory().name()));
         } catch (RuntimeException e) {
-            return fail(attemptId, roleId, generationToken, DiagnosisGenerator.FailureCode.PROVIDER_ERROR.name());
+            return fail(attemptId, roleId, generationToken, new FailureDetails(
+                    DiagnosisGenerator.FailureCode.PROVIDER_ERROR.name(), properties.getProvider(), properties.getModel(),
+                    prompt.version(), prompt.sha256(), contextHash, elapsedMillis(generationStarted), null, null));
         }
 
         final DiagnosisValidator.ValidatedDiagnosis diagnosis;
@@ -141,10 +147,11 @@ public class ExplainabilityService {
                     .map(ExplainabilityCompetencyContext::id).collect(Collectors.toUnmodifiableSet());
             diagnosis = validator.validate(generated.rawResponse(), competencyIds);
         } catch (DiagnosisValidator.ValidationException e) {
-            return fail(attemptId, roleId, generationToken, e.failureCode().name());
+            return fail(attemptId, roleId, generationToken, failureDetails(e.failureCode().name(), generated,
+                    prompt, contextHash));
         } catch (IllegalArgumentException e) {
-            return fail(attemptId, roleId, generationToken,
-                    DiagnosisGenerator.FailureCode.INVALID_DIAGNOSIS_SCHEMA.name());
+            return fail(attemptId, roleId, generationToken, failureDetails(
+                    DiagnosisGenerator.FailureCode.INVALID_DIAGNOSIS_SCHEMA.name(), generated, prompt, contextHash));
         }
 
         DiagnosisGenerator.Usage usage = generated.usage();
@@ -161,14 +168,27 @@ public class ExplainabilityService {
                 .orElseThrow(ExplainabilityService::inconsistentDiagnosticState);
     }
 
-    private GenerationOutcome fail(UUID attemptId, String roleId, UUID generationToken, String failureCode) {
-        log.warn("Explainability generation failed: category={}", failureCode);
-        int updated = diagnostics.completeFailure(attemptId, roleId, generationToken, failureCode);
+    private GenerationOutcome fail(UUID attemptId, String roleId, UUID generationToken, FailureDetails failure) {
+        log.warn("Explainability generation failed: category={}, http_status={}, transport_category={}, duration_ms={}",
+                failure.failureCode(), failure.providerHttpStatus(), failure.transportCategory(), failure.durationMs());
+        int updated = diagnostics.completeFailure(attemptId, roleId, generationToken, failure.failureCode(),
+                failure.provider(), failure.modelRequested(), failure.promptVersion(), failure.promptHash(),
+                failure.contextHash(), failure.durationMs(), failure.providerHttpStatus(), failure.transportCategory());
         if (updated == 1) return new GenerationOutcome(ExplainabilityDiagnosticStatus.FAILED,
-                null, null, null, null, null, null, failureCode, null, null, true);
+                null, null, null, null, null, null, failure.failureCode(), null, null, true);
         return diagnostics.findByAttemptIdAndRoleId(attemptId, roleId)
                 .map(diagnostic -> outcome(diagnostic, Instant.now()))
                 .orElseThrow(ExplainabilityService::inconsistentDiagnosticState);
+    }
+
+    private FailureDetails failureDetails(String failureCode, DiagnosisGenerator.GenerationResult generated,
+                                           ExplainabilityPromptCatalog.PromptResource prompt, String contextHash) {
+        return new FailureDetails(failureCode, generated.provider(), generated.modelRequested(), prompt.version(),
+                prompt.sha256(), contextHash, generated.durationMs(), generated.providerHttpStatus(), null);
+    }
+
+    private static long elapsedMillis(long started) {
+        return (System.nanoTime() - started) / 1_000_000;
     }
 
     private GenerationOutcome existingGenerationOutcome(ExplainabilityDiagnostic diagnostic) {
@@ -212,6 +232,10 @@ public class ExplainabilityService {
         return new ApiProblem(HttpStatus.CONFLICT, "INCONSISTENT_DIAGNOSTIC_STATE",
                 "No se pudo recuperar el estado del diagnóstico");
     }
+
+    private record FailureDetails(String failureCode, String provider, String modelRequested, String promptVersion,
+                                  String promptHash, String contextHash, Long durationMs,
+                                  Integer providerHttpStatus, String transportCategory) {}
 
     public record GenerationOutcome(ExplainabilityDiagnosticStatus status, String roleName,
                                     String roleDescription, DiagnosisValidator.ValidatedDiagnosis diagnosis,

@@ -13,7 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExplainabilityPromptCatalog {
     private static final Map<String, String> RESOURCES = Map.of(
-            "explainability-v5", "prompts/explainability-v5.md");
+            "explainability-v5", "prompts/explainability-v5.md",
+            "explainability-v6", "prompts/explainability-v6.md");
 
     public PromptResource load(String version) {
         String resource = RESOURCES.get(version);

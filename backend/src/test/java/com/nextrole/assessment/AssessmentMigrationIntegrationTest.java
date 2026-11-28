@@ -39,9 +39,9 @@ class AssessmentMigrationIntegrationTest {
             "backend-dev-jr", "Backend Developer",
             "frontend-dev-jr", "Frontend Developer",
             "fullstack-dev-jr", "Full Stack Developer",
-            "qa-jr", "QA",
+            "qa-jr", "QA Tester",
             "data-analyst-jr", "Data Analyst",
-            "cloud-jr", "Cloud");
+            "cloud-jr", "Cloud Engineer");
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");

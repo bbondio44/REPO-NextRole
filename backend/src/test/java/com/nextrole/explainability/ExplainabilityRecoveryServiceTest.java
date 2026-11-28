@@ -111,7 +111,7 @@ class ExplainabilityRecoveryServiceTest {
         when(generator.generate(eq(context), any())).thenReturn(new DiagnosisGenerator.GenerationResult(
                 VALID, "requested", "served", "fake", null, 21L));
         when(diagnostics.completeSuccess(eq(ATTEMPT_ID), eq(ROLE_ID), any(), anyString(), eq("fake"),
-                eq("requested"), eq("served"), eq("explainability-v5"), anyString(), anyString(), eq(21L),
+                eq("requested"), eq("served"), eq("explainability-v6"), anyString(), anyString(), eq(21L),
                 isNull(), isNull(), isNull(), isNull(), eq("QA"), eq("Rol QA"))).thenReturn(1);
 
         var outcome = service.retryManual(USER_ID, ATTEMPT_ID, ROLE_ID);

@@ -120,4 +120,44 @@ class ExplainabilityDiagnosticRepositoryTest {
         assertEquals(ExplainabilityDiagnosticStatus.FAILED, failed.status);
         assertNull(failed.diagnosisContent);
     }
+
+    @Test
+    void persistsOnlySafeOperationalMetadataForFailedProviderAttempts() {
+        String roleId = "backend-dev-jr";
+        UUID token = UUID.randomUUID();
+        assertEquals(1, repository.createGenerating(UUID.randomUUID(), attempt, roleId, token,
+                Instant.now().plusSeconds(120), "Backend Developer", "Backend snapshot"));
+
+        assertEquals(1, repository.completeFailure(attempt, roleId, token, "PROVIDER_UNAVAILABLE",
+                "openrouter", "baidu/ernie-5.5-flash-preview:free", "explainability-v5",
+                "a".repeat(64), "b".repeat(64), 845L, 502, null));
+
+        var failed = repository.findByAttemptIdAndRoleId(attempt, roleId).orElseThrow();
+        assertEquals(ExplainabilityDiagnosticStatus.FAILED, failed.status);
+        assertEquals("openrouter", failed.provider);
+        assertEquals("baidu/ernie-5.5-flash-preview:free", failed.modelRequested);
+        assertEquals("explainability-v5", failed.promptVersion);
+        assertEquals("a".repeat(64), failed.promptHash);
+        assertEquals("b".repeat(64), failed.contextHash);
+        assertEquals(845L, failed.durationMs);
+        assertEquals(502, failed.providerHttpStatus);
+        assertNull(failed.transportCategory);
+        assertNull(failed.diagnosisContent);
+        assertNull(failed.modelServed);
+        assertNull(failed.inputTokens);
+        assertNull(failed.outputTokens);
+        assertNull(failed.providerCost);
+
+        UUID retryToken = UUID.randomUUID();
+        assertEquals(1, repository.claimFailed(attempt, roleId, retryToken, Instant.now().plusSeconds(120)));
+        var retrying = repository.findByAttemptIdAndRoleId(attempt, roleId).orElseThrow();
+        assertEquals(ExplainabilityDiagnosticStatus.GENERATING, retrying.status);
+        assertNull(retrying.provider);
+        assertNull(retrying.promptHash);
+        assertNull(retrying.contextHash);
+        assertNull(retrying.durationMs);
+        assertNull(retrying.providerHttpStatus);
+        assertNull(retrying.transportCategory);
+        assertEquals(2, retrying.attemptCount);
+    }
 }

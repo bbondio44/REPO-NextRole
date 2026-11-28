@@ -27,11 +27,31 @@ class ExplainabilityPromptConfigurationTest {
     }
 
     @Test
+    void v6IsV5WithOnlyTheApprovedPresentationSectionAndVersionTitle() {
+        ExplainabilityPromptCatalog catalog = new ExplainabilityPromptCatalog();
+        ExplainabilityPromptCatalog.PromptResource base = catalog.load("explainability-v5");
+        ExplainabilityPromptCatalog.PromptResource prompt = catalog.load("explainability-v6");
+
+        String presentationSection = "### Presentación del diagnóstico\n\n"
+                + "Evitá concentrar distintas ideas en un único párrafo extenso. Organizá las explicaciones en párrafos naturales y de extensión moderada para facilitar la lectura.\n\n"
+                + "Utilizá negritas selectivas para destacar las competencias y conceptos más relevantes.\n\n"
+                + "Aplicá estas mejoras de presentación una vez definido el contenido del diagnóstico, sin modificar su análisis, profundidad ni conclusiones. No fuerces una cantidad determinada de párrafos ni un párrafo por competencia.\n\n"
+                + "Representá los saltos de párrafo mediante líneas en blanco y las negritas mediante marcas Markdown `**...**` dentro de los campos de texto del JSON.\n\n";
+        String expected = base.content()
+                .replace("# NextRole — Prompt de explicabilidad V5", "# NextRole — Prompt de explicabilidad V6")
+                .replace("## Propósito de las secciones", presentationSection + "## Propósito de las secciones");
+
+        assertEquals(expected, prompt.content());
+        assertTrue(prompt.content().contains("Buscá una extensión total orientativa de 200–300 palabras."));
+        assertEquals("079804EC2BE7CC9286D7652968C6E6C6F912B7B22468962F2F35B415BB47B18D", prompt.sha256());
+    }
+
+    @Test
     void optionalProviderSecretDoesNotBlockConfigurationDefaults() {
         ExplainabilityProperties properties = new ExplainabilityProperties();
         assertEquals("openrouter", properties.getProvider());
         assertEquals("baidu/ernie-5.5-flash-preview:free", properties.getModel());
-        assertEquals("explainability-v5", properties.getPromptVersion());
+        assertEquals("explainability-v6", properties.getPromptVersion());
         assertEquals("", properties.getOpenrouterApiKey());
         assertEquals(java.time.Duration.ofSeconds(3), properties.getConnectTimeout());
         assertEquals(java.time.Duration.ofSeconds(45), properties.getResponseTimeout());

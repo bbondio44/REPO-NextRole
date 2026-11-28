@@ -11,7 +11,24 @@ import type { ExplainabilityDiagnosisResponse } from '@/types/domain'
 
 const POLL_INTERVAL_MS = 2_000
 const VISUAL_WAIT_LIMIT_MS = 120_000
-const DATE_FORMAT = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' })
+function renderInlineMarkdown(text: string) {
+  return text.split(/(\*\*[^*\n]+\*\*|\r?\n)/g).map((part, index) => {
+    if (part === '\n' || part === '\r\n') return <br key={`line-${index}`} />
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={`bold-${index}`} className="font-semibold">{part.slice(2, -2)}</strong>
+    }
+    return part
+  })
+}
+
+function DiagnosisText({ text }: { text: string }) {
+  const paragraphs = text.split(/\r?\n(?:[ \t]*\r?\n)+/)
+  return (
+    <div className="mt-2 space-y-3 text-[14px] leading-[1.65] text-neutral-800">
+      {paragraphs.map((paragraph, index) => <p key={index}>{renderInlineMarkdown(paragraph)}</p>)}
+    </div>
+  )
+}
 
 function diagnosisKey(attemptId: string | null, roleId: string | undefined) {
   return ['explainability-diagnosis', attemptId, roleId] as const
@@ -44,7 +61,7 @@ function DiagnosisSections({ response }: { response: ExplainabilityDiagnosisResp
       {sections.map(([title, text], index) => (
         <section key={title} aria-labelledby={`diagnosis-section-${index}`} className={index ? 'border-t border-neutral-100 pt-4 mt-4' : ''}>
           <h3 id={`diagnosis-section-${index}`} className="text-base font-bold" style={{ color: 'var(--role-diagnosis-color)' }}>{title}</h3>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-[1.65] text-neutral-800">{text}</p>
+          <DiagnosisText text={text} />
         </section>
       ))}
     </div>
@@ -130,7 +147,7 @@ export function RoleFormationPage() {
 
   const diagnosisResponse = diagnosisQuery.data
   const hasFailed = diagnosisResponse?.status === 'FAILED' || initialRequestFailed || generateMutation.isError || retryMutation.isError
-  const roleName = (diagnosisResponse?.status === 'SUCCEEDED' ? diagnosisResponse.roleName : null) ?? roleQuery.data?.name
+  const roleName = roleQuery.data?.name ?? visual?.label
   const roleDescription = (diagnosisResponse?.status === 'SUCCEEDED' ? diagnosisResponse.roleDescription : null) ?? roleQuery.data?.description
   const score = attemptQuery.data?.results?.find((result) => result.roleId === roleId)?.displayPercentage
 
@@ -147,7 +164,7 @@ export function RoleFormationPage() {
           <div className="flex items-start gap-4">
             <img src={visual.emblem} alt={visual.emblemAlt} className="h-20 w-20 shrink-0 object-contain" />
             <div className="min-w-0 flex-1">
-              <h1 id="role-heading" className="text-[22px] font-extrabold leading-tight text-neutral-950">{roleName ?? (roleQuery.isLoading ? 'Cargando rol…' : visual.label)}</h1>
+              <h1 id="role-heading" className="text-[22px] font-extrabold leading-tight text-neutral-950">{roleName ?? (roleQuery.isLoading ? 'Cargando rol…' : 'Rol profesional')}</h1>
               <p className="mt-1 text-[13px] font-medium text-neutral-700">Junior</p>
               {score !== undefined ? (
                 <div className="mt-3">
@@ -159,10 +176,7 @@ export function RoleFormationPage() {
               ) : <p className="mt-3 text-sm text-neutral-600">{attemptQuery.isLoading ? 'Cargando resultados…' : 'No hay resultados para este rol en la evaluación.'}</p>}
             </div>
           </div>
-          {roleDescription && <p className="mt-4 text-[13px] leading-relaxed text-neutral-800">{roleDescription}</p>}
-          {attemptQuery.data && <p className="mt-3 text-xs text-neutral-600">Evaluación realizada el {DATE_FORMAT.format(new Date(attemptQuery.data.completedAt ?? attemptQuery.data.createdAt))}</p>}
-          {attemptQuery.data && <p className="mt-1 text-xs text-neutral-600">Cuestionario {attemptQuery.data.questionnaireVersion} · Matriz {attemptQuery.data.matrixVersion}</p>}
-          <p className="mt-1 text-xs text-neutral-600">Autoevaluación declarada; no es una certificación.</p>
+          {roleDescription && <p className="mt-4 text-[15px] leading-relaxed text-neutral-800">{roleDescription}</p>}
           {attemptQuery.data && attemptQuery.data.status !== 'COMPLETED' && <p role="alert" className="mt-3 text-sm font-semibold text-red-800">La evaluación seleccionada no está completa.</p>}
           {attemptQuery.data?.status === 'COMPLETED' && !attemptQuery.data.results?.some((result) => result.roleId === roleId) && <p role="alert" className="mt-3 text-sm font-semibold text-red-800">No hay resultados guardados para este rol en la evaluación seleccionada.</p>}
           {attemptQuery.isError && <p role="alert" className="mt-3 text-sm text-red-800">No pudimos cargar esta evaluación.</p>}
@@ -173,7 +187,7 @@ export function RoleFormationPage() {
         <section aria-labelledby="diagnosis-title" className="rounded-2xl p-4 sm:p-5" style={{ backgroundColor: visual.diagnosisColor }}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 id="diagnosis-title" className="text-[22px] font-extrabold text-white">Tu diagnóstico.</h2>
-            <Mascot pose={diagnosisResponse?.status === 'SUCCEEDED' ? 'pointing' : 'thinking'} className={`h-14 w-14 shrink-0 ${isGenerating ? 'motion-safe:animate-pulse motion-reduce:animate-none' : ''}`} />
+            <Mascot pose={diagnosisResponse?.status === 'SUCCEEDED' ? 'pointing' : 'thinking'} className={`h-24 w-24 shrink-0 ${isGenerating ? 'motion-safe:animate-pulse motion-reduce:animate-none' : ''}`} />
           </div>
 
           {diagnosisResponse?.status === 'SUCCEEDED' && <DiagnosisSections response={diagnosisResponse} />}
