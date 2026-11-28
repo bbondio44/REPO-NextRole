@@ -16,6 +16,7 @@ import type {
   AcademicProfile,
   KnowledgeLevel,
   LearningResource,
+  LearningPlan,
   MatchingResult,
   Role,
   SkillGapItem,
@@ -217,6 +218,13 @@ export async function generateDiagnosis(attemptId: string, roleId: string): Prom
 export async function retryDiagnosis(attemptId: string, roleId: string): Promise<ExplainabilityDiagnosisResponse> {
   const response = await authenticatedFetch(`${diagnosisPath(attemptId, roleId)}/retry`, { method: 'POST' })
   return response.json() as Promise<ExplainabilityDiagnosisResponse>
+}
+
+export async function getLearningPlan(attemptId: string, roleId: string): Promise<LearningPlan> {
+  const response = await authenticatedFetch(
+    `/api/v2/assessment-attempts/${encodeURIComponent(attemptId)}/learning/${encodeURIComponent(roleId)}`,
+  )
+  return response.json() as Promise<LearningPlan>
 }
 
 export async function saveAssessmentAnswer(

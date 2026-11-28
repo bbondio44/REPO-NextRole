@@ -1,5 +1,22 @@
 # Estado vigente de NextRole V2
 
+## Entrega Learning V2 preparada para integración
+
+**Actualizado:** 2026-11-28 18:37 ART
+**Rama de trabajo:** `feature/learning-v2`
+**Rama de integración:** `develop-v2`
+
+- Learning V2 está implementado full stack sobre Matching y Skill Gap V2: migración aditiva V8, catálogo curado, selección determinística por brecha/nivel/importancia, API autenticada y tarjeta responsive independiente de Explainability.
+- El catálogo inicial contiene 22 recursos y cobertura editorial para los 31 códigos estables de competencias. La respuesta agrupa competencias por recurso y limita el plan a cinco recomendaciones únicas.
+- Validación backend focalizada: `LearningRecommendationPolicyTest` y `LearningV2ApiIntegrationTest`, 8 pruebas aprobadas, 0 fallos y 0 errores; PostgreSQL/Testcontainers aplicó correctamente V1-V8.
+- Validación frontend: 21 archivos y 106 pruebas aprobadas; build aprobado con aviso de chunk mayor a 500 kB; lint aprobado con la advertencia preexistente de Fast Refresh en `SessionContext.tsx:45`.
+- La suite backend completa conserva una inconsistencia preexistente de Explainability vinculada al hash esperado del prompt V5; Learning no modifica ese prompt ni sus pruebas. La ejecución focalizada de Learning es limpia.
+- La aplicación levantada devolvió un plan real desde la API y mantuvo Learning utilizable aunque Explainability fallara por indisponibilidad transitoria del proveedor.
+- Sigue pendiente T016: revisión visual manual formal en móvil y escritorio. No se declara esa validación como realizada.
+- `docs/wireframes/` permanece como material local no relacionado y no debe incorporarse al commit de Learning.
+
+## Estado anterior — Explainability Checkpoint 5
+
 **Actualizado:** 2026-11-28
 **Rama activa:** `develop-v2`
 **HEAD/checkpoint:** `2ee7dd9f5b69a5e923c07ee0fbd740405d1bc680` — `feat: integra Explainability en la pantalla de Formación` (Checkpoint 4). No se crearon commits nuevos.
