@@ -8,7 +8,7 @@ Implementar una proyección full stack de Learning sobre el monolito modular exi
 
 - Backend: Java 21, Spring Boot 3.5, JPA, PostgreSQL, Flyway.
 - Frontend: React 19, TypeScript, TanStack Query, Tailwind CSS 4, Vitest.
-- Persistencia vigente: migraciones V1-V7; V8 es el siguiente slot disponible.
+- Persistencia integrada en `develop-v2`: V1–V7 permanecen inalteradas; V8 corresponde a Learning V2, V9 a metadatos de fallos de Explainability y V10 a nombres profesionales.
 - API base V2 autenticada mediante el mecanismo existente.
 - El catálogo usa códigos estables de competencias V2; los nombres y niveles mostrados provienen del intento versionado.
 
@@ -24,7 +24,7 @@ Implementar una proyección full stack de Learning sobre el monolito modular exi
 
 ### Persistence
 
-- Nueva migración `V8__learning_v2.sql`.
+- Nueva migración aditiva `V8__learning_v2.sql`, preservada byte por byte desde `origin/develop-v2`. Las migraciones locales de metadatos de Explainability y nombres profesionales se numeran V9 y V10. La base local anterior con el orden V8/V9 se conserva intacta; `nextrole_v2` es la base activa con la secuencia canónica.
 - `learning_resources_v2`: metadatos de recursos curados.
 - `learning_resource_competencies_v2`: asociación por código estable, rango de entrada, nivel objetivo, objetivo pedagógico y rango editorial.
 - Sin escritura por consulta y sin reutilizar `learning_plans` V1.

@@ -1,14 +1,26 @@
 # Estado vigente de NextRole V2
 
-## Entrega Learning V2 preparada para integración
+## Integración Learning V2 (2026-11-29)
+
+- Merge local de `origin/develop-v2` completado en `e862a27`; `origin/feature/learning-v2` ya estaba integrado en esa referencia remota.
+- Secuencia canónica: V1–V7 intactas, V8 Learning V2, V9 metadatos de fallos de Explainability y V10 nombres profesionales. Se preservó sin cambios el SQL de Learning publicado en `origin/develop-v2`; las migraciones locales solo cambiaron de número, sin alterar su contenido.
+- La base anterior `nextrole` conserva sus datos y su historial V8/V9 previo. Se generó un respaldo custom actualizado, verificable con `pg_restore --list` y SHA-256; no se restauró ni se transfirieron datos.
+- Se creó `nextrole_v2` y se configuró el backend local para esa base. Flyway aplicó V1–V10; existen `learning_resources_v2` y `explainability_diagnostics`. La prueba Testcontainers también actualiza desde V8 Learning hasta V10.
+- Respaldo actualizado: `nextrole-pre-canonical-20261129-013853.dump`, 128654 bytes, SHA-256 `BC367D2B210C189DD5769477DDD9DF2CA630520368FDA4A2912D6527E6A978B2`; `pg_restore --list` lo pudo leer. Los conteos de `nextrole` antes/después permanecen en 20 usuarios, 57 intentos, 1207 respuestas, 32 result sets y 13 diagnósticos.
+- Pruebas focalizadas de Learning/Assessment/Explainability: 10 aprobadas; prueba de actualización desde V8: 1 aprobada; pruebas frontend de Learning/Formación: 12 aprobadas. La revisión visual manual de Learning sigue pendiente (T016).
+- Backend y PostgreSQL están saludables, frontend continúa disponible en `localhost:5173`; el backend apunta a `nextrole_v2`. No hubo llamadas a IA ni traslado de datos.
+- El build estándar de frontend continúa bloqueado por trabajo incompleto de Profile/Onboarding (`ProfileSelect` ausente); no se modificó esa funcionalidad.
+- Docker local, `experiments/explainability/`, assets auxiliares, `package-lock.local-backup.json` y `tatus` se preservan fuera de la integración.
+
+## Registro de validaciones de la rama fuente de Learning (previo al merge)
 
 **Actualizado:** 2026-11-28 18:37 ART
 **Rama de trabajo:** `feature/learning-v2`
 **Rama de integración:** `develop-v2`
 
-- Learning V2 está implementado full stack sobre Matching y Skill Gap V2: migración aditiva V8, catálogo curado, selección determinística por brecha/nivel/importancia, API autenticada y tarjeta responsive independiente de Explainability.
+- Learning V2 está implementado full stack sobre Matching y Skill Gap V2: su migración original era V8 en la rama fuente, con catálogo curado, selección determinística por brecha/nivel/importancia, API autenticada y tarjeta responsive independiente de Explainability.
 - El catálogo inicial contiene 22 recursos y cobertura editorial para los 31 códigos estables de competencias. La respuesta agrupa competencias por recurso y limita el plan a cinco recomendaciones únicas.
-- Validación backend focalizada: `LearningRecommendationPolicyTest` y `LearningV2ApiIntegrationTest`, 8 pruebas aprobadas, 0 fallos y 0 errores; PostgreSQL/Testcontainers aplicó correctamente V1-V8.
+- Validación backend focalizada registrada en la rama de Learning: `LearningRecommendationPolicyTest` y `LearningV2ApiIntegrationTest`, 8 pruebas aprobadas, 0 fallos y 0 errores; Testcontainers aplicó V1–V8 en esa ejecución. Esta evidencia corresponde a la cadena de la rama fuente; la validación integrada posterior se registra arriba.
 - Validación frontend: 21 archivos y 106 pruebas aprobadas; build aprobado con aviso de chunk mayor a 500 kB; lint aprobado con la advertencia preexistente de Fast Refresh en `SessionContext.tsx:45`.
 - La suite backend completa conserva una inconsistencia preexistente de Explainability vinculada al hash esperado del prompt V5; Learning no modifica ese prompt ni sus pruebas. La ejecución focalizada de Learning es limpia.
 - La aplicación levantada devolvió un plan real desde la API y mantuvo Learning utilizable aunque Explainability fallara por indisponibilidad transitoria del proveedor.
@@ -69,7 +81,7 @@ Los checkpoints cronológicos previos están en [`progress/history.md`](history.
 - Se inspeccionó el fallo Frontend Developer `fab5929c-df3b-4880-bd39-e02df1de4ca7` (67,7%): `FAILED/PROVIDER_UNAVAILABLE`, `attempt_count=8`, duración 0 ms, sin estado HTTP ni categoría de transporte. Se identificó que Docker Compose leía la variable del `.env` raíz vacío, mientras la clave solo estaba en el `.env` experimental. Tras copiar la variable al `.env` raíz local, la solicitud aislada y la generación real por backend funcionaron; nunca se imprimió ni versionó la credencial.
 - Formación: mascota `pointing` ampliada a 96 px; descripción a 15 px; fecha, versiones Q/M y aclaración ocultadas solo en UI. La respuesta y metadatos históricos siguen en dominio/API.
 - Renderizado: párrafos y `**negrita**` limitados a nodos React; sin `dangerouslySetInnerHTML`, HTML arbitrario, resumen, truncamiento ni reescritura. Texto V5 plano conserva su contenido.
-- V8 y V9 aplicadas por arranque normal de Flyway sobre PostgreSQL local. Versión actual V9; seis nombres aprobados vigentes. No se eliminó/recreó la base ni volumen; se conservan los diagnósticos existentes y snapshots históricos. API key comprobada dentro del contenedor solo como presencia booleana.
+- La base anterior `nextrole` conserva V8/V9 aplicadas y los diagnósticos/snapshots existentes. Desde la integración canónica el backend local se configura contra `nextrole_v2`; no se eliminaron bases ni volúmenes. La API key se comprobó dentro del contenedor solo como presencia booleana.
 - Backend reconstruido y saludable; PostgreSQL no se reinició; frontend existente reiniciado para vaciar caché Vite, sirve `localhost:5173` y el módulo transformado incluye mascota/descr. actualizadas. No hay listener en 5174.
 - Harness: backend full 95/95; prompt config 4/4; frontend específico 8/8 y suite sin Profile 114/114. Vite build directo aprobado; lint exit 0 con dos warnings. Suite frontend completa y `npm run build` siguen bloqueados por pruebas Profile/Onboarding locales no integradas (una importación de `ProfileSelect` ausente); no se modificaron esos archivos. Revisión visual manual móvil/escritorio/teclado/lector queda pendiente.
 - La generación real utilizó `baidu/ernie-5.5-flash-preview:free` con V6, una sola llamada, 13.367 ms, 4.222 tokens de entrada, 2.869 de salida, 2.362 de razonamiento y costo 0 informado por OpenRouter. No se hicieron llamadas adicionales durante el checkpoint de Git. No se realizó commit, push, pull, merge o rebase en esta fase. Próximo paso: revisión manual de Formación y V6 por la persona usuaria; resolver la suite/build estándar cuando el trabajo Profile/Onboarding esté integrado.

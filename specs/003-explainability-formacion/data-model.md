@@ -2,11 +2,11 @@
 
 El detalle de estados y restricciones propuestos está en este documento; las rutas/respuestas HTTP están en [contracts/explainability-api.md](contracts/explainability-api.md).
 
-## Cambios aditivos V7, V8 y V9
+## Cambios aditivos V7–V10 (Learning V8, metadatos V9 y nombres V10)
 
 ### Catálogo V2 de roles
 
-Ampliar `assessment_roles` (actualmente `id`, `name`) con `description TEXT NOT NULL`. Poblar las seis descripciones aprobadas para sus IDs y actualizar `name` a los títulos oficiales: Backend Developer, Frontend Developer, Full Stack Developer, QA Tester, Data Analyst y Cloud Engineer. V7 agrega descripciones y nombres iniciales; V9 alinea QA y Cloud con sus denominaciones definitivas. No tocar la tabla `roles` de V1 ni los IDs usados por Matching. V9 actualiza únicamente `assessment_roles.name`; las descripciones permanecen idénticas y los snapshots exitosos no se modifican.
+Ampliar `assessment_roles` (actualmente `id`, `name`) con `description TEXT NOT NULL`. Poblar las seis descripciones aprobadas para sus IDs y actualizar `name` a los títulos oficiales: Backend Developer, Frontend Developer, Full Stack Developer, QA Tester, Data Analyst y Cloud Engineer. V7 agrega descripciones y nombres iniciales; V10 alinea QA y Cloud con sus denominaciones definitivas. No tocar la tabla `roles` de V1 ni los IDs usados por Matching. V10 actualiza únicamente `assessment_roles.name`; las descripciones permanecen idénticas y los snapshots exitosos no se modifican.
 
 ### `explainability_diagnostics`
 
@@ -41,9 +41,11 @@ Ampliar `assessment_roles` (actualmente `id`, `name`) con `description TEXT NOT 
 - CHECK de éxito: `status='SUCCEEDED'` exige objeto `diagnosis_content`, nombre/descripción snapshot y version/model/prompt; status distinto de éxito no contiene `diagnosis_content` ni `succeeded_at`.
 - El código solo hace transición a `SUCCEEDED` si estado no es éxito y `generation_token` coincide. No hay operación de regeneración de éxito.
 - Estados permitidos: `GENERATING → SUCCEEDED | FAILED`; `FAILED → GENERATING` por reintento manual; `SUCCEEDED` terminal. GET deriva como interrumpido un `GENERATING` vencido sin persistir ni llamar al proveedor. Solo POST retry, tras acción explícita, puede reclamar FAILED o lease vencido.
-- En `FAILED` se conservan solo metadatos seguros del intento más reciente. Reclamar un reintento limpia los metadatos del fallo previo mientras el nuevo intento está `GENERATING`; si vuelve a fallar, se escriben los datos de ese intento. En `SUCCEEDED`, los campos de error permanecen nulos. V8 agrega los dos campos sin actualizar diagnósticos existentes.
-- V9 no cambia la tabla `explainability_diagnostics`; sus `role_name_snapshot` y `role_description_snapshot` históricos permanecen inmutables aunque el nombre vigente del catálogo cambie.
+- En `FAILED` se conservan solo metadatos seguros del intento más reciente. Reclamar un reintento limpia los metadatos del fallo previo mientras el nuevo intento está `GENERATING`; si vuelve a fallar, se escriben los datos de ese intento. En `SUCCEEDED`, los campos de error permanecen nulos. V9 agrega los dos campos sin actualizar diagnósticos existentes.
+- V10 no cambia la tabla `explainability_diagnostics`; sus `role_name_snapshot` y `role_description_snapshot` históricos permanecen inmutables aunque el nombre vigente del catálogo cambie.
 - Cascada de borrado no se habilita. Conservación del diagnóstico histórico sigue al intento.
+
+La migración Learning V2 se integra en V8; sus tablas y relaciones se detallan en `specs/004-learning-v2/data-model.md`. No modifica el modelo persistido de Explainability.
 
 ## Información que no se duplica
 

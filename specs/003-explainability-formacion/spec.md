@@ -76,12 +76,12 @@ Como persona que consulta Formación, quiero encontrar un espacio claro para un 
 
 **Why this priority**: La pantalla comparte el espacio visual, pero Explainability y Learning deben poder evolucionar y operar de manera independiente.
 
-**Independent Test**: Consultar un diagnóstico exitoso y verificar que sus cuatro apartados y el módulo «Tu plan de formación» son secciones visuales separadas, y que el módulo futuro solo muestra «Próximamente».
+**Independent Test**: Consultar un diagnóstico exitoso y verificar que sus cuatro apartados y «Tu plan de formación» son secciones visuales separadas. Learning V2 calcula recomendaciones determinísticas a partir del intento seleccionado y su catálogo curado, sin depender del texto de Explainability.
 
 **Acceptance Scenarios**:
 
 1. **Given** un diagnóstico exitoso, **When** se presenta la pantalla de Formación del rol, **Then** se muestran «Tu situación actual», «En qué deberías enfocarte», «Por qué es importante» y «Cómo te acerca al mundo laboral».
-2. **Given** que todavía no existe funcionalidad de Learning para esa pantalla, **When** se presenta el módulo del plan, **Then** se muestran únicamente el título «Tu plan de formación» y el texto «Próximamente», sin cursos ficticios ni recomendaciones derivadas del texto de IA.
+2. **Given** que Learning V2 está disponible, **When** se presenta el módulo del plan, **Then** se muestran sus estados de carga, recomendaciones determinísticas, cobertura y error de manera independiente del diagnóstico; no se crean cursos ficticios ni se derivan recomendaciones del texto de IA. La decisión anterior de mostrar solo «Próximamente» queda supersedida por `specs/004-learning-v2`.
 3. **Given** que un diagnóstico contiene una respuesta inválida, **When** la pantalla muestra el error, **Then** el módulo del plan permanece independiente y visible.
 
 ### Edge Cases
@@ -123,7 +123,7 @@ Como persona que consulta Formación, quiero encontrar un espacio claro para un 
 - **FR-020**: En carga, la pantalla MUST mantener visibles encabezado y plan futuro; dentro del diagnóstico MUST mostrar la pose `thinking`, «Estamos preparando tu diagnóstico» y «Analizamos cómo tus habilidades se relacionan con este rol profesional.», sin porcentaje ficticio.
 - **FR-021**: En éxito, la pantalla MUST mostrar el diagnóstico completo y la pose `pointing`. Un diagnóstico reutilizado se muestra sin nueva generación.
 - **FR-022**: En error, la pantalla MUST mantener el resto funcional y mostrar «No pudimos preparar tu diagnóstico», «Tus resultados están guardados. Podés volver a intentarlo.» y el botón «Volver a intentar».
-- **FR-023**: Debajo del diagnóstico MUST existir una sección separada «Tu plan de formación» que muestre solamente «Próximamente». Explainability MUST NOT crear cursos ficticios ni decidir qué competencias formarán parte del futuro plan a partir del texto producido por el modelo.
+- **FR-023**: Debajo del diagnóstico MUST existir una sección separada «Tu plan de formación» que utilice Learning V2 cuando esté disponible. Las recomendaciones MUST derivarse exclusivamente del intento, Matching/Skill Gap V2 y el catálogo curado de Learning; Explainability MUST NOT crear cursos ficticios ni decidir recomendaciones a partir del texto producido por el modelo. El placeholder «Próximamente» es una decisión anterior supersedida por Learning V2.
 - **FR-024**: Ante un perfil sin brechas, el diagnóstico MUST reconocer que la persona cumple los requisitos evaluados y orientar el mensaje hacia consolidar, integrar o demostrar sus capacidades, sin inventar deficiencias.
 - **FR-025**: El diagnóstico MUST dirigirse directamente a la persona, con español y voseo, tono profesional, cercano y natural. MUST respetar capacidades, brechas, prioridades y clasificación; MUST NOT inventar experiencia, conocimientos, competencias, dependencias, demanda laboral o garantías de empleabilidad. MUST NOT mencionar innecesariamente la autoevaluación, exponer IDs/niveles internos, recomendar cursos específicos ni repetir brechas sin aportar valor.
 - **FR-026**: La presentación MUST respetar el diseño mobile-first de NextRole, Plus Jakarta Sans, navegación inferior con Formación activa, accesibilidad de teclado y tecnologías de asistencia, movimiento reducido y contraste legible para cada color de rol.

@@ -87,7 +87,7 @@ Como persona que explora un rol, quiero entender rápidamente qué mejorar, por 
 - **FR-015**: La UI MUST representar carga, éxito, vacío, cobertura parcial y error sin bloquear el resto de Formación.
 - **FR-016**: La UI MUST conservar contraste, foco visible, semántica de encabezados, navegación por teclado, diseño responsive y reducción de movimiento existentes.
 - **FR-017**: Los enlaces MUST abrir contenido externo de forma segura y mostrar proveedor, idioma y condición gratuita antes de navegar.
-- **FR-018**: Las migraciones MUST ser aditivas; V1-V7 y los datos históricos MUST permanecer intactos.
+- **FR-018**: Las migraciones MUST ser aditivas; V1–V7 MUST permanecer intactas. Learning V2 se incorpora mediante V8, los metadatos de fallos de Explainability mediante V9 y los nombres profesionales mediante V10. Los datos históricos de la base anterior se conservan sin alteración.
 
 ## Edge Cases
 
