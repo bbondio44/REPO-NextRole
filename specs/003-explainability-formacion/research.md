@@ -54,7 +54,7 @@ La revisión de consumidores confirmó que `assessment_roles.name` no alimenta l
 
 ## Metadatos seguros de fallos (aclaración aprobada)
 
-V8 es el siguiente número libre: la cadena existente termina en V7 y `specs/004-profile-onboarding/research.md` determina que Profile/Onboarding no requiere una migración. Se agregan únicamente estado HTTP y categoría de transporte acotada a la fila canónica existente. Los campos operativos ya disponibles se guardan también para fallos. No se introduce historial por intento, tabla de auditoría, datos crudos del proveedor ni una nueva infraestructura. La respuesta HTTP de Explainability no cambia.
+V8 es el siguiente número libre: la cadena existente termina en V7 y `specs/005-profile-onboarding/research.md` determina que Profile/Onboarding no requiere una migración. Se agregan únicamente estado HTTP y categoría de transporte acotada a la fila canónica existente. Los campos operativos ya disponibles se guardan también para fallos. No se introduce historial por intento, tabla de auditoría, datos crudos del proveedor ni una nueva infraestructura. La respuesta HTTP de Explainability no cambia.
 
 ### Decisiones aprobadas de V6 y nombres — 2026-11-28
 
