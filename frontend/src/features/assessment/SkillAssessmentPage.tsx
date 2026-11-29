@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { LevelPicker } from '@/components/ui/LevelPicker'
 import { AssessmentProgress } from '@/features/assessment/AssessmentProgress'
 import { countSavedAnswers } from '@/features/assessment/assessmentAreas'
@@ -22,6 +23,8 @@ export function SkillAssessmentPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [completionError, setCompletionError] = useState<string | null>(null)
   const [isCompleting, setIsCompleting] = useState(false)
+  const [isCompletionConfirmationOpen, setIsCompletionConfirmationOpen] = useState(false)
+  const completionRequestActive = useRef(false)
   const initializedAttemptId = useRef<string | null>(null)
   const { data: attempt, isLoading, isError, error } = useQuery({
     queryKey: ATTEMPT_QUERY_KEY,
@@ -79,9 +82,21 @@ export function SkillAssessmentPage() {
     }
   }
 
+  function openCompletionConfirmation() {
+    setCompletionError(null)
+    setIsCompletionConfirmationOpen(true)
+  }
+
+  function closeCompletionConfirmation() {
+    if (completionRequestActive.current) return
+    setIsCompletionConfirmationOpen(false)
+  }
+
   async function handleComplete() {
     if (
-      !attempt
+      completionRequestActive.current
+      || !isCompletionConfirmationOpen
+      || !attempt
       || attempt.status !== 'DRAFT'
       || questions.length !== attempt.totalQuestions
       || savedAnswerCount !== attempt.totalQuestions
@@ -89,6 +104,7 @@ export function SkillAssessmentPage() {
       || failedCompetencies.size > 0
     ) return
 
+    completionRequestActive.current = true
     setIsCompleting(true)
     setCompletionError(null)
     try {
@@ -96,13 +112,15 @@ export function SkillAssessmentPage() {
       queryClient.setQueryData(['assessment-attempt', completed.attemptId], completed)
       queryClient.setQueryData(ATTEMPT_QUERY_KEY, null)
       await queryClient.invalidateQueries({ queryKey: ['assessment-history'] })
-      navigate(`/habilidades/completada?attemptId=${encodeURIComponent(completed.attemptId)}`)
+      navigate(`/roles?attemptId=${encodeURIComponent(completed.attemptId)}`)
     } catch (cause) {
       setCompletionError(cause instanceof Error ? cause.message : 'No pudimos finalizar tu evaluación. Intentá de nuevo.')
     } finally {
+      completionRequestActive.current = false
       setIsCompleting(false)
     }
   }
+
 
   if (isLoading) {
     return <AppShell title="Autoevaluación técnica" showBack><p role="status">Cargando tu evaluación…</p></AppShell>
@@ -173,14 +191,12 @@ export function SkillAssessmentPage() {
               Completá las competencias pendientes para finalizar. Podés volver con Anterior.
             </p>
           )}
-          {completionError && <p className="text-sm text-red-600" role="alert">{completionError}</p>}
-
           {isLastQuestion && canComplete && (
             <Button
               fullWidth
               className="min-h-12"
               disabled={attempt.status !== 'DRAFT' || isCompleting || currentQuestionIsSaving || currentQuestionSaveFailed}
-              onClick={handleComplete}
+              onClick={openCompletionConfirmation}
             >
               {isCompleting ? 'Finalizando…' : 'Finalizar evaluación'}
             </Button>
@@ -207,6 +223,42 @@ export function SkillAssessmentPage() {
           </div>
         </div>
       </div>
+      {isCompletionConfirmationOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeCompletionConfirmation()
+          }}
+        >
+          <Card
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="complete-assessment-title"
+            aria-describedby="complete-assessment-description"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') closeCompletionConfirmation()
+            }}
+            className="w-full max-w-md space-y-4 shadow-xl"
+          >
+            <h2 id="complete-assessment-title" className="text-lg font-bold text-neutral-950">
+              {"\u00bfQuer\u00e9s finalizar la evaluaci\u00f3n?"}
+            </h2>
+            <p id="complete-assessment-description" className="text-sm leading-relaxed text-neutral-700">
+              {"Una vez finalizada, no podr\u00e1s modificar tus respuestas y podr\u00e1s conocer tu afinidad con los distintos roles profesionales."}
+            </p>
+            {completionError && <p className="text-sm text-red-600" role="alert">{completionError}</p>}
+            {isCompleting && <p className="text-sm text-neutral-600" role="status">Finalizando{"\u2026"}</p>}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="secondary" disabled={isCompleting} onClick={closeCompletionConfirmation}>
+                Seguir revisando
+              </Button>
+              <Button autoFocus disabled={isCompleting} onClick={handleComplete}>
+                {isCompleting ? 'Finalizando' : 'Finalizar y ver resultados'}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </AppShell>
   )
 }

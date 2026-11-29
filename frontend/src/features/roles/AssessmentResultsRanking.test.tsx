@@ -62,4 +62,25 @@ describe('AssessmentResultsRanking explainability navigation', () => {
     expect(screen.getByTestId('role-symbol-cloud-jr')).toHaveClass('role-symbol--compact')
     expect(screen.getByRole('heading', { name: 'Seguí explorando' })).toBeInTheDocument()
   })
+
+  it('uses the six approved professional names in ranking cards and accessible actions', () => {
+    render(<MemoryRouter><AssessmentResultsRanking attemptId="current" results={allRoleResults} /></MemoryRouter>)
+
+    const names: Record<string, string> = {
+      'backend-dev-jr': 'Backend Developer',
+      'frontend-dev-jr': 'Frontend Developer',
+      'fullstack-dev-jr': 'Full Stack Developer',
+      'qa-jr': 'QA Tester',
+      'data-analyst-jr': 'Data Analyst',
+      'cloud-jr': 'Cloud Engineer',
+    }
+    for (const result of allRoleResults) {
+      const name = names[result.roleId]
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: `Explorar rol ${name}` })).toBeInTheDocument()
+      expect(screen.getByRole('progressbar', { name: `Preparaci\u00f3n t\u00e9cnica para ${name}` })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('heading', { name: 'Segu\u00ed explorando' })).toBeInTheDocument()
+  })
+
 })

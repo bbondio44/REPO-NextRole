@@ -7,6 +7,15 @@ import { getRoleVisual } from '@/features/roles/roleVisuals'
 
 import './AssessmentResultsRanking.css'
 
+const RANKING_ROLE_NAME_OVERRIDES: Record<string, string> = {
+  'qa-jr': 'QA Tester',
+  'cloud-jr': 'Cloud Engineer',
+}
+
+function rankingRoleName(roleId: string) {
+  return RANKING_ROLE_NAME_OVERRIDES[roleId] ?? getRoleVisual(roleId)?.label ?? ASSESSMENT_ROLE_NAME[roleId] ?? roleId
+}
+
 const ROLE_DESCRIPTIONS: Record<string, string> = {
   'backend-dev-jr': 'Construye la lógica, los servicios y las APIs que conectan una aplicación con sus datos.',
   'frontend-dev-jr': 'Diseña y desarrolla las interfaces web que las personas usan e interactúan.',
@@ -63,7 +72,7 @@ export function AssessmentResultsRanking({ attemptId, results, showExploreAction
 }
 
 function FeaturedRole({ result, attemptId, showExploreActions }: RoleCardProps) {
-  const name = ASSESSMENT_ROLE_NAME[result.roleId] ?? result.roleId
+  const name = rankingRoleName(result.roleId)
   const style = roleStyle(result.roleId)
 
   return (
@@ -94,7 +103,7 @@ interface RoleCardProps {
 }
 
 function RankedRoleCard({ result, attemptId, showExploreActions }: RoleCardProps) {
-  const name = ASSESSMENT_ROLE_NAME[result.roleId] ?? result.roleId
+  const name = rankingRoleName(result.roleId)
 
   return (
     <Card className="role-ranking__secondary" style={roleStyle(result.roleId)}>
@@ -110,16 +119,16 @@ function RankedRoleCard({ result, attemptId, showExploreActions }: RoleCardProps
 }
 
 function CompactRoleRow({ result, attemptId, showExploreActions }: RoleCardProps) {
-  const name = ASSESSMENT_ROLE_NAME[result.roleId] ?? result.roleId
+  const name = rankingRoleName(result.roleId)
 
   return (
     <Card className="role-ranking__row" style={roleStyle(result.roleId)}>
       <RoleSymbol roleId={result.roleId} size="compact" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="role-ranking__rank shrink-0">Puesto {result.rankPosition}</span>
-            <h3 className="break-words text-sm font-bold text-[#12304A]">{name}</h3>
+            <h3 className="min-w-0 break-words text-sm font-bold text-[#12304A]">{name}</h3>
           </div>
           <span className="shrink-0 text-sm font-extrabold text-[#12304A]">{result.displayPercentage}%</span>
         </div>
@@ -138,7 +147,7 @@ function PreparationBar({ result }: { result: AssessmentRoleResult }) {
     <div
       className="role-ranking__bar mt-2"
       role="progressbar"
-      aria-label={`Preparación técnica para ${ASSESSMENT_ROLE_NAME[result.roleId] ?? result.roleId}`}
+      aria-label={`Preparación técnica para ${rankingRoleName(result.roleId)}`}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
@@ -158,7 +167,7 @@ function ExploreLink({ result, attemptId, className, compact = false }: {
     <Link
       className={className}
       to={`/formacion/roles/${encodeURIComponent(result.roleId)}?attemptId=${encodeURIComponent(attemptId)}`}
-      aria-label={`Explorar rol ${ASSESSMENT_ROLE_NAME[result.roleId] ?? result.roleId}`}
+      aria-label={`Explorar rol ${rankingRoleName(result.roleId)}`}
     >
       {compact ? 'Explorar' : 'Explorar rol'} <span aria-hidden="true">→</span>
     </Link>

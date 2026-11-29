@@ -27,7 +27,7 @@ export const ROLE_VISUALS = {
     backgroundColor: '#E5F8F8', diagnosisColor: '#007B89',
   },
   'qa-jr': {
-    label: 'QA', emblem: qaEmblem, emblemAlt: 'Emblema de QA',
+    label: 'QA Tester', emblem: qaEmblem, emblemAlt: 'Emblema de QA Tester',
     backgroundColor: '#FFF3E1', diagnosisColor: '#B95408',
   },
   'data-analyst-jr': {
@@ -35,7 +35,7 @@ export const ROLE_VISUALS = {
     backgroundColor: '#F0F8E5', diagnosisColor: '#397A20',
   },
   'cloud-jr': {
-    label: 'Cloud', emblem: cloudEmblem, emblemAlt: 'Emblema de Cloud',
+    label: 'Cloud Engineer', emblem: cloudEmblem, emblemAlt: 'Emblema de Cloud Engineer',
     backgroundColor: '#EAF0F5', diagnosisColor: '#3C5978',
   },
 } satisfies Record<string, RoleVisual>

@@ -36,3 +36,8 @@
 - The matching formula, deterministic behavior, autosave/recovery, editability before finalization, and immutable completed attempts remain approved. The prior prefilled-reevaluation decision was explicitly superseded on 2026-11-25: new evaluations start unanswered; `source_attempt_id` remains lineage only.
 - The later approved extension covers draft-only journey visibility, accessible-only progress percentage, the shared discard dialog, Home/Habilidades states, latest persisted default Roles ranking, and Formation index empty states. Per-role Learning V1 remains outside the change.
 - The earlier open-clarification note is superseded by the approved decisions in spec.md and research.md: exact role ordering and ties and display rounding (FR-013–FR-015); independent versioning and version pinning (FR-026–FR-027); the approved V2 matrix and the allowed expected-level range (FR-006, FR-032); explicit draft discard and completed-only history (FR-028–FR-029). Cross-version graphical comparisons remain out of scope (FR-029); historical results retain their source questionnaire and matrix versions (FR-019).
+## Approved completion/ranking refinement (2026-11-28)
+
+- [X] Completion confirmation, cancellation, errors, duplicate prevention and direct attempt-specific ranking destination are specified and testable.
+- [X] The six professional role labels and preservation of matching/history behavior are specified.
+- [X] Legacy completion route is explicitly preserved for valid direct consumers.

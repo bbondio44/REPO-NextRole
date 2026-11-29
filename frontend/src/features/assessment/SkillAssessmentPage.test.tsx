@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SkillAssessmentPage } from '@/features/assessment/SkillAssessmentPage'
@@ -36,11 +36,21 @@ function attempt(answers: Record<string, AssessmentAttempt['answers'][string]> =
   }
 }
 
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="current-location">{location.pathname}{location.search}</output>
+}
+
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter><SkillAssessmentPage /></MemoryRouter>
+      <MemoryRouter initialEntries={['/habilidades/evaluacion']}>
+        <Routes>
+          <Route path="/habilidades/evaluacion" element={<SkillAssessmentPage />} />
+          <Route path="/roles" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -292,7 +302,7 @@ describe('SkillAssessmentPage V2', () => {
     expect(await screen.findByRole('heading', { name: 'Competencia 30' })).toBeInTheDocument()
   })
 
-  it('shows finalization only on the last question after all 31 answers are saved', async () => {
+  it('requires confirmation and navigates directly to the ranking for the completed attempt', async () => {
     const answers = Object.fromEntries(questions.map((question) => [question.competencyCode, 2])) as AssessmentAttempt['answers']
     vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue(attempt(answers))
     renderPage()
@@ -301,10 +311,53 @@ describe('SkillAssessmentPage V2', () => {
     expect(progressBar()).toHaveAttribute('aria-valuenow', '5')
     expect(progressBar()).toHaveAttribute('aria-valuemax', '5')
     expect(screen.queryByText('16 de 16')).not.toBeInTheDocument()
-    const submit = await screen.findByRole('button', { name: 'Finalizar evaluación' })
+    const submit = await screen.findByRole('button', { name: 'Finalizar evaluaci\u00f3n' })
     expect(submit).toBeEnabled()
     fireEvent.click(submit)
+
+    expect(screen.getByRole('dialog', { name: '\u00bfQuer\u00e9s finalizar la evaluaci\u00f3n?' })).toBeInTheDocument()
+    expect(screen.getByText('Una vez finalizada, no podr\u00e1s modificar tus respuestas y podr\u00e1s conocer tu afinidad con los distintos roles profesionales.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Seguir revisando' })).toBeInTheDocument()
+    expect(completeAssessmentAttempt).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar y ver resultados' }))
     await waitFor(() => expect(completeAssessmentAttempt).toHaveBeenCalledWith('attempt-1'))
+    expect(await screen.findByTestId('current-location')).toHaveTextContent('/roles?attemptId=attempt-1')
+    expect(screen.queryByRole('heading', { name: 'Evaluaci\u00f3n completada' })).not.toBeInTheDocument()
+  })
+
+  it('cancels finalization without losing saved answers or completing the attempt', async () => {
+    const answers = Object.fromEntries(questions.map((question) => [question.competencyCode, 0])) as AssessmentAttempt['answers']
+    vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue(attempt(answers))
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Competencia 31' })
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluaci\u00f3n' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir revisando' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sin conocimientos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Finalizar evaluaci\u00f3n' })).toBeInTheDocument()
+    expect(completeAssessmentAttempt).not.toHaveBeenCalled()
+  })
+
+  it('prevents duplicate completion submissions while the confirmed request is pending', async () => {
+    const answers = Object.fromEntries(questions.map((question) => [question.competencyCode, 2])) as AssessmentAttempt['answers']
+    vi.mocked(getCurrentAssessmentAttempt).mockResolvedValue(attempt(answers))
+    let resolveCompletion!: (value: AssessmentAttempt) => void
+    vi.mocked(completeAssessmentAttempt).mockReturnValue(new Promise((resolve) => { resolveCompletion = resolve }))
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Competencia 31' })
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluaci\u00f3n' }))
+    const confirm = screen.getByRole('button', { name: 'Finalizar y ver resultados' })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+
+    expect(completeAssessmentAttempt).toHaveBeenCalledTimes(1)
+    expect(confirm).toBeDisabled()
+    resolveCompletion({ ...attempt(answers), status: 'COMPLETED', completedAt: '2026-11-21T12:00:00Z', results: [] })
+    expect(await screen.findByTestId('current-location')).toHaveTextContent('/roles?attemptId=attempt-1')
   })
 
   it('keeps the completed answers available and allows retry when finalization fails', async () => {
@@ -313,11 +366,13 @@ describe('SkillAssessmentPage V2', () => {
     vi.mocked(completeAssessmentAttempt).mockRejectedValueOnce(new Error('offline'))
     renderPage()
 
-    const finish = await screen.findByRole('button', { name: 'Finalizar evaluación' })
+    const finish = await screen.findByRole('button', { name: 'Finalizar evaluaci\u00f3n' })
     fireEvent.click(finish)
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar y ver resultados' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('offline')
     expect(screen.getByRole('button', { name: 'Sin conocimientos' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluación' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluaci\u00f3n' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar y ver resultados' }))
     await waitFor(() => expect(completeAssessmentAttempt).toHaveBeenCalledTimes(2))
   })
 
