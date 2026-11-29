@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Mascot } from '@/components/ui/Mascot'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { getRoleVisual } from '@/features/roles/roleVisuals'
+import { LearningPlanCard } from '@/features/learning/LearningPlanCard'
 import { generateDiagnosis, getAssessmentAttempt, getDiagnosis, getRoleCatalogEntry, retryDiagnosis } from '@/services/api'
 import type { ExplainabilityDiagnosisResponse } from '@/types/domain'
 
@@ -32,17 +33,6 @@ function DiagnosisText({ text }: { text: string }) {
 
 function diagnosisKey(attemptId: string | null, roleId: string | undefined) {
   return ['explainability-diagnosis', attemptId, roleId] as const
-}
-
-function PlanCard() {
-  return (
-    <section aria-labelledby="training-plan-title" className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm shadow-neutral-900/5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="training-plan-title" className="text-lg font-bold text-neutral-950">Tu plan de formación</h2>
-        <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">Próximamente</span>
-      </div>
-    </section>
-  )
 }
 
 function DiagnosisSections({ response }: { response: ExplainabilityDiagnosisResponse }) {
@@ -152,7 +142,7 @@ export function RoleFormationPage() {
   const score = attemptQuery.data?.results?.find((result) => result.roleId === roleId)?.displayPercentage
 
   if (!roleId || !visual) {
-    return <AppShell title="Formación" showBack><p role="alert">No encontramos el rol solicitado.</p><PlanCard /></AppShell>
+    return <AppShell title="Formación" showBack><p role="alert">No encontramos el rol solicitado.</p></AppShell>
   }
 
   const backTo = `/roles?attemptId=${encodeURIComponent(attemptId ?? '')}`
@@ -224,7 +214,7 @@ export function RoleFormationPage() {
           {diagnosisResponse?.status === 'NOT_STARTED' && !generateMutation.isPending && !initialRequestFailed && <div className="rounded-xl bg-white p-5 text-sm text-neutral-600" role="status">Preparando la solicitud…</div>}
         </section>
 
-        <PlanCard />
+        <LearningPlanCard attemptId={attemptId} roleId={roleId} enabled={attemptIsValid} />
       </div>
     </AppShell>
   )
